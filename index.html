@@ -518,14 +518,14 @@
 
         <div class="sec-label">פרטי פרויקט</div>
         <div class="row g-3">
-            <div class="col-md-6">
-                <label class="form-label">שם הפרויקט / כתובת האתר:</label>
-                <input class="form-control" id="hv-project" placeholder="לדוגמה: הרצל 12, רמת גן">
-            </div>
             <div class="col-md-6 ac-wrap">
                 <label class="form-label">לקוח:</label>
                 <input class="form-control" id="hv-client" placeholder="שם חברה / לקוח" autocomplete="off">
                 <div class="ac-box" id="hv-client-ac"></div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">שם הפרויקט / כתובת האתר:</label>
+                <input class="form-control" id="hv-project" placeholder="לדוגמה: הרצל 12, רמת גן">
             </div>
             <div class="col-md-6">
                 <label class="form-label">מספר פרויקט:</label>
@@ -600,8 +600,8 @@
             </div>
         </div>
 
-        <div class="sec-label">הערות</div>
-        <textarea class="form-control" id="hv-notes" rows="4" placeholder="הנחיות מיוחדות לתכנון..."></textarea>
+        <div class="sec-label" style="text-decoration:underline;text-underline-offset:3px;">הנחיות מיוחדות לתכנון הפרויקט</div>
+        <textarea class="form-control" id="hv-notes" rows="5" placeholder="1. " autocomplete="off"></textarea>
 
         <div class="sec-label">שרטוט / סקיצה</div>
         <input type="file" id="hv-file" accept="image/*,application/pdf" multiple style="display:none" onchange="hvAddFiles(this.files)">
@@ -1519,8 +1519,8 @@ function saveNewArchitect(d) {
     hvResetPeople();
     document.getElementById('hv-budget').innerHTML = HV_BUDGET.map((b, i) =>
         `<tr><td class="lbl">${b}</td>
-         <td><div class="bg-cell"><input id="hv-bg-n-${i}" type="text" inputmode="decimal" oninput="hvBgSum(this)"><span class="bg-sum" id="hv-bg-n-${i}-s"></span></div></td>
-         <td><div class="bg-cell"><input id="hv-bg-a-${i}" type="text" inputmode="decimal" oninput="hvBgSum(this)"><span class="bg-sum" id="hv-bg-a-${i}-s"></span></div></td></tr>`).join('');
+         <td><div class="bg-cell"><input id="hv-bg-n-${i}" type="text" inputmode="decimal" autocomplete="off" oninput="hvBgSum(this)"><span class="bg-sum" id="hv-bg-n-${i}-s"></span></div></td>
+         <td><div class="bg-cell"><input id="hv-bg-a-${i}" type="text" inputmode="decimal" autocomplete="off" oninput="hvBgSum(this)"><span class="bg-sum" id="hv-bg-a-${i}-s"></span></div></td></tr>`).join('');
     document.getElementById('hv-corners').innerHTML = HV_CORNERS.map(c =>
         `<label class="corner-opt" id="lbl-${c.id}" tabindex="0" data-stop="1" data-group="corner">
            <input type="radio" name="hv-corner" value="${c.name}" onchange="hvCornerSel()">${cornerImg(c, 120)}<span>${c.name}</span></label>`).join('');
@@ -1745,19 +1745,40 @@ function hvLoad(d) {
     hvContacts = (d.contacts && d.contacts.length) ? d.contacts.map(c => ({ ...c })) : HV_ROLES.map(r => ({ role: r, n: '', p: '', e: '' }));
     hvArchs = (d.archs && d.archs.length) ? d.archs.map(a => ({ ...a })) : [{ o: '', n: '', p: '', e: '' }];
     hvRenderContacts(); hvRenderArchs();
-    (d.budget || []).forEach((b, i) => {
-        ['n', 'a'].forEach(k => { const el = document.getElementById(`hv-bg-${k}-${i}`); el.value = b[k] || ''; hvBgSum(el); });
+    HV_BUDGET.forEach((_, i) => {   // כל תאי התקצוב – מתמלאים מהנתונים או מתאפסים (טופס חדש)
+        const b = (d.budget || [])[i] || {};
+        ['n', 'a'].forEach(k => { const el = document.getElementById(`hv-bg-${k}-${i}`); if (el) { el.value = b[k] || ''; hvBgSum(el); } });
     });
     document.querySelectorAll('input[name="hv-bridges"]').forEach(r => r.checked = r.value === d.bridges);
     document.querySelectorAll('input[name="hv-corner"]').forEach(r => r.checked = r.value === d.corner);
     hvCornerSel(); hvFillDatalist();
     hvSketches = []; hvRenderThumbs(); hvDefaultSig();
 }
+/* ── הנחיות לתכנון: מספור אוטומטי כמו בוורד ── */
+(function hvNotesNumbering() {
+    const ta = document.getElementById('hv-notes'); if (!ta) return;
+    ta.addEventListener('focus', () => { if (!ta.value.trim()) { ta.value = '1. '; ta.setSelectionRange(3, 3); } });
+    ta.addEventListener('blur', () => { if (/^\s*1\.\s*$/.test(ta.value)) ta.value = ''; });
+    ta.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.altKey) return;
+        const pos = ta.selectionStart, before = ta.value.slice(0, pos), after = ta.value.slice(ta.selectionEnd);
+        const lineStart = before.lastIndexOf('\n') + 1, line = before.slice(lineStart);
+        const m = line.match(/^(\d+)\.\s*(.*)$/);
+        if (!m) return;                                    // שורה בלי מספר – Enter רגיל
+        e.preventDefault(); e.stopPropagation();
+        if (!m[2].trim() && !after.trim()) {               // Enter בשורה ריקה – מוחק את המספר (כמו בוורד)
+            ta.value = before.slice(0, lineStart) + after; ta.setSelectionRange(lineStart, lineStart); return;
+        }
+        const ins = '\n' + (+m[1] + 1) + '. ';
+        ta.value = before + ins + after;
+        const p = pos + ins.length; ta.setSelectionRange(p, p);
+    });
+})();
 function hvNewForm() {
     if (!confirm('לאפס את טופס המסירה ולהתחיל מחדש?')) return;
     hvLoad({ 'hv-to': 'גל - מנהל משרד טכני', 'hv-from': 'גיא בארי - מנהל מכירות ופרויקטים' });
     document.getElementById('hv-date').valueAsDate = new Date();
-    document.getElementById('hv-project').focus();
+    document.getElementById('hv-client').focus();
 }
 
 /* ── PDF ── */
@@ -1806,7 +1827,7 @@ function buildHvPdfHTML() {
           </table>
         </div>
       </div>
-      ${sec('הערות')}
+      ${sec('<u>הנחיות מיוחדות לתכנון הפרויקט</u>')}
       <div style="border:1px solid #bbb;padding:8px;min-height:50px;white-space:pre-wrap;font-size:12px;">${esc(d['hv-notes'])}</div>
       ${sec('אישור')}
       <table style="width:100%;border-collapse:collapse;">
@@ -2032,7 +2053,7 @@ function showView(name) {
     document.querySelector('.toolbar-title').textContent = VIEW_TITLES[name];
     if (name === 'track') { renderTrack(); if (window.Cloud) Cloud.sync(HO_CLOUD); }
     if (name === 'wt') { try { const w = document.getElementById('wt-frame').contentWindow; if (w && w.cloudSync) w.cloudSync(); } catch (e) {} }
-    if (name === 'hv') setTimeout(() => document.getElementById('hv-project').focus(), 50);
+    if (name === 'hv') setTimeout(() => document.getElementById('hv-client').focus(), 50);
     window.scrollTo(0, 0);
 }
 function srWin() { try { return document.getElementById('sr-frame').contentWindow; } catch (e) { return null; } }

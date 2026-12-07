@@ -211,7 +211,7 @@ td{padding:11px 14px;font-size:13px;vertical-align:middle;}
 @media(min-width:768px){ .table-card{display:block !important;} .cards-list{display:none !important;} .filter-tabs{display:none;} }
 @media(max-width:767px){ .wt-desktop{display:none;} }
 </style>
-<script src="cloud.js?v=20261121a"></script>
+<script src="cloud.js?v=20261207a"></script>
 </head>
 <body>
 
@@ -227,8 +227,8 @@ td{padding:11px 14px;font-size:13px;vertical-align:middle;}
 
 <div class="stats-bar">
   <div class="stat-chip"><div class="sv" id="st-total">0</div><div class="sl">סה"כ</div></div>
-  <div class="stat-chip open-s"><div class="sv" id="st-open">0</div><div class="sl">לא בוצע</div></div>
-  <div class="stat-chip done"><div class="sv" id="st-done">0</div><div class="sl">בוצע</div></div>
+  <div class="stat-chip open-s"><div class="sv" id="st-open">0</div><div class="sl">לא הועברה לייצור</div></div>
+  <div class="stat-chip done"><div class="sv" id="st-done">0</div><div class="sl">הועברה לייצור</div></div>
 </div>
 
 <div class="container">
@@ -265,31 +265,31 @@ td{padding:11px 14px;font-size:13px;vertical-align:middle;}
     <div class="wt-body">
       <div class="kpis">
         <div class="kpi"><b id="k-total">0</b>סה"כ עבודות</div>
-        <div class="kpi orange"><b id="k-open">0</b>לא נפתחה עבודה בפריוריטי</div>
+        <div class="kpi orange"><b id="k-open">0</b>לא הועברה לייצור</div>
         <div class="kpi red"><b id="k-old">0</b>פתוחות מעל 14 יום</div>
-        <div class="kpi green"><b id="k-done">0</b>נפתחה עבודה בפריוריטי</div>
+        <div class="kpi green"><b id="k-done">0</b>הועברה לייצור</div>
       </div>
       <div class="wt-bar">
         <input type="text" id="searchIn2" placeholder="🔍 חיפוש לקוח / פרויקט / תיאור" oninput="document.getElementById('searchIn').value=this.value;render()">
         <select id="filterSel" onchange="setFilter(this.value)">
           <option value="all">כל הסטטוסים</option>
-          <option value="open">לא נפתחה עבודה בפריוריטי</option>
-          <option value="done">נפתחה עבודה בפריוריטי</option>
+          <option value="open">לא הועברה לייצור</option>
+          <option value="done">הועברה לייצור</option>
         </select>
         <span class="sp"></span>
         <button class="wt-btn red" onclick="openAdd()">＋ עבודה חדשה</button>
         <button class="wt-btn green" onclick="doExport()">⬇ ייצוא לאקסל</button>
       </div>
       <div id="wtTableSlot"></div>
-      <div class="wt-note">שורה בירוק = נפתחה עבודה בפריוריטי. לחיצה על הסטטוס מחליפה אותו. "ימים" = ימים מאז המסירה.</div>
+      <div class="wt-note">שורה בירוק = הועברה לייצור. לחיצה על הסטטוס מחליפה אותו. "ימים" = ימים מאז המסירה.</div>
     </div>
   </div>
 
   <!-- FILTERS -->
   <div class="filter-tabs">
     <button class="ftab active" id="fb-all" onclick="setFilter('all')">הכל</button>
-    <button class="ftab" id="fb-open" onclick="setFilter('open')">לא נפתחה עבודה בפריוריטי</button>
-    <button class="ftab" id="fb-done" onclick="setFilter('done')">נפתחה עבודה בפריוריטי ✓</button>
+    <button class="ftab" id="fb-open" onclick="setFilter('open')">לא הועברה לייצור</button>
+    <button class="ftab" id="fb-done" onclick="setFilter('done')">הועברה לייצור ✓</button>
   </div>
 
   <!-- TOOLBAR -->
@@ -347,8 +347,8 @@ td{padding:11px 14px;font-size:13px;vertical-align:middle;}
     <div class="fgroup"><label>תיאור העבודה</label><input type="text" id="f-desc" placeholder="משטח פיגום + פיר דיחוס"></div>
     <div class="fgroup"><label>סטטוס</label>
       <select id="f-status">
-        <option value="open">🔄 לא בוצע</option>
-        <option value="done">✅ בוצע</option>
+        <option value="open">🔄 לא הועברה לייצור</option>
+        <option value="done">✅ הועברה לייצור</option>
       </select>
     </div>
     <div class="fgroup"><label>הערות</label><input type="text" id="f-notes" placeholder="פרטים נוספים..."></div>
@@ -673,7 +673,7 @@ function toggleStatus(id){
     j.closedDate = '';
   }
   save(); render(); updateStats();
-  toast(j.status==='done' ? '✅ סומן כבוצע' : '🔄 הוחזר ללא בוצע');
+  toast(j.status==='done' ? '✅ סומן: הועברה לייצור' : '🔄 סומן: לא הועברה לייצור');
   if(sheetsUrl) pushToSheets(j);
 }
 
@@ -746,7 +746,7 @@ function render(){
       ${j.notes?`<div class="jc-notes">📝 ${esc(j.notes)}</div>`:''}
       <div class="jc-footer">
         <button class="status-toggle ${j.status}" onclick="toggleStatus(${j.id})">
-          ${j.status==='done'?'✅ נפתחה עבודה בפריוריטי — לחץ לביטול':'🔄 לא נפתחה עבודה בפריוריטי — לחץ לסימון'}
+          ${j.status==='done'?'✅ הועברה לייצור — לחץ לביטול':'🔄 לא הועברה לייצור — לחץ לסימון'}
         </button>
         <div class="jc-actions">
           <button class="icon-btn" onclick="openEdit(${j.id})">✏️</button>
@@ -768,7 +768,7 @@ function render(){
       <td class="c">${j.status==='done'?'':daysSince(j.date)}</td>
       <td class="c">
         <button class="status-toggle ${j.status}" onclick="toggleStatus(${j.id})">
-          ${j.status==='done'?'✅ נפתחה עבודה בפריוריטי':'🔄 לא נפתחה עבודה בפריוריטי'}
+          ${j.status==='done'?'✅ הועברה לייצור':'🔄 לא הועברה לייצור'}
         </button>
       </td>
       <td class="c">${j.closedDate ? esc(j.closedDate) : '—'}</td>
@@ -877,7 +877,7 @@ function doExport(){
   });
 
   const h=['#','תאריך מסירה','שם הלקוח','שם הפרויקט','תיאור העבודה','סטטוס','תאריך סגירה','הערות'];
-  const rows=sortedJobs.map((j,i)=>[i+1, j.date||'',j.cust,j.proj||'',j.desc||'',j.status==='done'?'נפתחה עבודה בפריוריטי':'לא נפתחה עבודה בפריוריטי',j.closedDate||'',j.notes||'']);
+  const rows=sortedJobs.map((j,i)=>[i+1, j.date||'',j.cust,j.proj||'',j.desc||'',j.status==='done'?'הועברה לייצור':'לא הועברה לייצור',j.closedDate||'',j.notes||'']);
 
   const wsData=[h,...rows];
   const ws=XLSX.utils.aoa_to_sheet(wsData);
@@ -898,8 +898,8 @@ function doExport(){
       if(!ws[addr]) ws[addr]={v:'',t:'s'};
       const isHeader = R===0;
       const val = ws[addr].v;
-      const isStatusDone = val==='נפתחה עבודה בפריוריטי';
-      const isStatusOpen = val==='לא נפתחה עבודה בפריוריטי';
+      const isStatusDone = val==='הועברה לייצור';
+      const isStatusOpen = val==='לא הועברה לייצור';
       const isNumCol = C===0 && R>0;
 
       ws[addr].s={

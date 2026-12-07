@@ -162,7 +162,7 @@
       const max = l.reduce((m, j) => Math.max(m, Number(j.num) || 0), Number(localStorage.getItem('wt_cnt4') || 0));
       localStorage.setItem('wt_cnt4', max);
     },
-    cols: j => [['מס׳', j.num], ['תאריך', j.date], ['לקוח', j.cust], ['פרויקט', j.proj], ['תיאור', j.desc], ['סטטוס', j.status === 'done' ? 'בוצע' : 'לא בוצע'], ['הערות', j.notes || ''], ['נסגר', j.closedDate || '']]
+    cols: j => [['מס׳', j.num], ['תאריך', j.date], ['לקוח', j.cust], ['פרויקט', j.proj], ['תיאור', j.desc], ['סטטוס', j.status === 'done' ? 'הועברה לייצור' : 'לא הועברה לייצור'], ['הערות', j.notes || ''], ['נסגר', j.closedDate || '']]
   };
 
   window.Cloud = { API, sync, queue, pull, post, saveFile, readFile, badge, WORK, sigOf, strip };

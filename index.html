@@ -1393,7 +1393,7 @@ function buildEmailBody() {
 
     return `שלום גל,
 
-מצורפת הזמנת עבודה פנימית לביצוע. אנא ראה PDF מצורף.${mailContacts(cts.map(c => ({ n: c.name, e: c.email })))}
+מצורפת הזמנת עבודה פנימית לביצוע.${mailContacts(cts.map(c => ({ n: c.name, e: c.email })), 'אנשי קשר לתכתובות, במידת הצורך:', true)}
 
 `;  // שתי שורות ריקות, ואחריהן החתימה מ-Outlook
 }
@@ -1876,10 +1876,11 @@ async function openMailWithBody(mailtoNoBody, text, extraMsg) {
 // מפריד עם סימני RLM משני הצדדים – כדי שמקף בין עברית לאנגלית/מייל לא יקפוץ למקום אחר בשורה
 const MAIL_SEP = ' \u200F-\u200F ';
 // אנשי קשר לתכתובות בגוף המייל – שם ומייל בלבד (בלי טלפון)
-function mailContacts(list) {
+// title/gap: only the work-order mail uses its own title and an empty line before it (the other forms keep the default)
+function mailContacts(list, title, gap) {
     const L = (list || []).filter(c => c.n);
     if (!L.length) return '';
-    return '\nאנשי קשר לתכתובות:\n' + L.map(c => c.n + (c.e ? MAIL_SEP + c.e : '') + '\u200F').join('\n');
+    return (gap ? '\n\n' : '\n') + (title || 'אנשי קשר לתכתובות:') + '\n' + L.map(c => c.n + (c.e ? MAIL_SEP + c.e : '') + '\u200F').join('\n');
 }
 function hvSendEmail() {
     const d = hvCollect();

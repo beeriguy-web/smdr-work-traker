@@ -1862,9 +1862,13 @@ function hvDownloadPDF() {
 function rtlLines(t) { return String(t).split('\n').map(l => '\u200F' + l).join('\r\n'); }
 
 /* ── מייל: גוף מעוצב (RTL, שורות צמודות) מועתק ללוח, ובמייל לוחצים Ctrl+V ── */
+// שורה שמכילה רק MAIL_GAP = רווח קטן (חצי שורה) בגוף המייל
+const MAIL_GAP = '\u2063';
+function mailPlain(text) { return String(text).split(MAIL_GAP).join(''); }
 function mailHtml(text) {
     const e = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const lines = String(text).split('\n').map(l => {
+        if (l === MAIL_GAP) return '<p dir="rtl" style="margin:0;font-size:5pt;line-height:6pt;">&nbsp;</p>';
         if (!l.trim()) return '<p dir="rtl" style="margin:0;text-align:right;">&nbsp;</p>';
         const h = e(l).replace(/([\w.+-]+@[\w-]+(\.[\w-]+)+)/g, '<span dir="ltr">$1</span>');
         return `<p dir="rtl" style="margin:0;text-align:right;">${h}</p>`;
@@ -1879,7 +1883,7 @@ async function openMailWithBody(mailtoNoBody, text, extraMsg) {
         if (navigator.clipboard && window.ClipboardItem) {
             await navigator.clipboard.write([new ClipboardItem({
                 'text/html': new Blob([mailHtml(text)], { type: 'text/html' }),
-                'text/plain': new Blob([text], { type: 'text/plain' })
+                'text/plain': new Blob([mailPlain(text)], { type: 'text/plain' })
             })]);
             copied = true;
         }
@@ -1889,7 +1893,7 @@ async function openMailWithBody(mailtoNoBody, text, extraMsg) {
         toast('📋 גוף המייל הועתק – לחץ בגוף המייל Ctrl+V' + (extraMsg ? ' · ' + extraMsg : ''));
     } else {
         // גיבוי: אם ההעתקה ללוח נכשלה – הטקסט נכנס ישירות למייל כמו קודם
-        window.location.href = mailtoNoBody + '&body=' + encodeURIComponent(rtlLines(text));
+        window.location.href = mailtoNoBody + '&body=' + encodeURIComponent(rtlLines(mailPlain(text)));
         toast('נפתח מייל לגל' + (extraMsg ? ' · ' + extraMsg : ''));
     }
 }
@@ -1915,12 +1919,12 @@ function hvSendEmail() {
         .concat(d.archs.filter(a => a.n || a.o).map(a => ({ n: [a.n, 'אדריכל', a.o].filter(Boolean).join(MAIL_SEP), e: a.e })));
     const body =
 `שלום גל,
-
 מצורף טופס מסירת פרויקט לתכנון.
+${MAIL_GAP}
 פרויקט / אתר: ${d['hv-project']}
 לקוח: ${d['hv-client']}
 מספר פרויקט: ${wn}
-תאריך אספקה: ${fmtDate(d['hv-d-supply'])}${d.bridges ? '\n' + d.bridges : ''}${mailContacts(people)}
+תאריך אספקה: ${fmtDate(d['hv-d-supply'])}${d.bridges ? '\n' + d.bridges : ''}${people.some(c => c.n) ? '\n' + MAIL_GAP + mailContacts(people) : ''}
 
 `;  // שתי שורות ריקות, ואחריהן החתימה מ-Outlook
     openMailWithBody(`mailto:${HV_TO}?cc=${encodeURIComponent(HV_CC)}&subject=${encodeURIComponent(subject)}`, body, 'נרשם בטבלת המעקב ✓');

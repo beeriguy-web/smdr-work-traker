@@ -6,6 +6,7 @@
  *  - גרסה 3 (23.11.2026): אנשי קשר – עמודת "תפקיד" (E), ואיש קשר שכבר קיים
  *    (אותה חברה + אותו שם) מתעדכן במקום להיכפל; נעילה נגד שמירות במקביל
  *  - גרסה 4 (25.11.2026): לשונית "דרכי תיקון" לדוח סיור באתר – אפשרויות תיקון לכל סעיף
+ *  - גרסה 5 (11.12.2026): חברה חדשה נכנסת בסוף הגיליון אחרי 2 שורות רווח
  ***************************************************************/
 const SHEET_ID = SpreadsheetApp.getActiveSpreadsheet().getId();
 const SHEET_NAME = 'contacts';
@@ -176,7 +177,12 @@ function doPost(e) {
     }
     const row = [data.company, data.name, data.phone || '', data.email || '', data.role || ''];
     if (lastMatchRow === -1) {
-      sheet.appendRow(row);
+      // חברה חדשה: בסוף הגיליון, אחרי 2 שורות רווח מהחברה הקודמת (מיד אחרי הכותרת אם הגיליון ריק)
+      const GAP = 2;
+      const target = last <= 1 ? 2 : last + GAP + 1;
+      const max = sheet.getMaxRows();
+      if (target > max) sheet.insertRowsAfter(max, target - max);
+      sheet.getRange(target, 1, 1, 5).setValues([row]);
     } else {
       sheet.insertRowAfter(lastMatchRow);
       sheet.getRange(lastMatchRow + 1, 1, 1, 5).setValues([row]);

@@ -494,7 +494,11 @@ function saveContactsToSheet(){
  if(!(F.client||'').trim())return;checkClient(true);
  F.contacts.concat(F.cc||[]).forEach(c=>saveContact(c)); // אנשי שמדר לא נשמרים בגיליון (saveContact מדלג)
 }
-function allContacts(){const base=CL[F.client]||Object.values(CL).flat();return base.concat(INTERNAL.filter(i=>!base.some(b=>b.n===i.n)))}
+// רק אנשי הקשר של החברה שנבחרה (חברה חדשה / לא מוכרת → רק אנשי שמדר, לא כל החברות)
+function companyContacts(){const c=(F.client||'').trim();if(!c)return [];return CL[c]||CL[SC.resolve(c).name]||[]}
+// הודעה כשאין אנשי קשר להצגה: לקוח לא נבחר / חברה חדשה או בלי אנשי קשר / אין התאמה לחיפוש
+function noContactsMsg(q){if(!(F.client||'').trim())return 'בחר קודם לקוח – יוצגו אנשי הקשר שלו';if(!companyContacts().length)return 'אין עדיין אנשי קשר לחברה הזו – מלא פרטים והוסף';return q?'אין התאמה ברשימה - אפשר להוסיף חדש':'כל אנשי הקשר של החברה כבר ברשימה'}
+function allContacts(){const base=companyContacts();return base.concat(INTERNAL.filter(i=>!base.some(b=>b.n===i.n)))}
 function rememberInternal(c){if(!isInternal(c))return;const i=INTERNAL.findIndex(x=>x.n===c.n);if(i>=0)INTERNAL[i]={...c};else INTERNAL.push({...c});IDB.set('internal',INTERNAL)}
 const ROLES=SmdrContacts.ROLES;
 function roleSel(val,on){const L=val&&!ROLES.includes(val)?[val].concat(ROLES):ROLES;return `<select ${on}><option value="">תפקיד...</option>`+L.map(r=>`<option ${r===val?'selected':''}>${r}</option>`).join('')+`</select>`}
@@ -821,10 +825,10 @@ async function openVisit(id){const m=V.find(x=>x.id===id);if(!m)return;
 function delVisit(id){const m=V.find(x=>x.id===id);if(!m)return;ask(`למחוק את הדוח של "${esc(m.project)}" מ-${fmtD(m.date)}? אי אפשר לשחזר.`,()=>{V=V.filter(x=>x.id!==id);if(F.id===id)F.id=null;persistV();persist();renderTrk();toast('הדוח נמחק')})}
 
 /* ---------------------------------------------------------------- combobox (same as the planning form) */
-function combo(id,items,pick){
+function combo(id,items,pick,emptyMsg){
  const inp=document.getElementById(id),wrap=inp.parentElement,list=wrap.querySelector('.combo-list'),arr=wrap.querySelector('.arr');let cur=[],hl=-1;
  function open(all){const q=all?'':inp.value.trim();cur=items().filter(x=>!q||(x.l+' '+(x.s||'')).includes(q)).slice(0,80);hl=cur.length?0:-1;
-  list.innerHTML=cur.length?cur.map((x,i)=>`<div data-i="${i}" class="${i===hl?'hl':''}">${esc(x.l)}${x.s?'<small>'+esc(x.s)+'</small>':''}</div>`).join(''):'<div class="empty">אין התאמה ברשימה - אפשר להוסיף חדש</div>';list.classList.add('on')}
+  list.innerHTML=cur.length?cur.map((x,i)=>`<div data-i="${i}" class="${i===hl?'hl':''}">${esc(x.l)}${x.s?'<small>'+esc(x.s)+'</small>':''}</div>`).join(''):'<div class="empty">'+esc((emptyMsg&&emptyMsg(q))||'אין התאמה ברשימה - אפשר להוסיף חדש')+'</div>';list.classList.add('on')}
  function close(){list.classList.remove('on');hl=-1}
  function mark(){[...list.children].forEach((d,i)=>d.classList.toggle('hl',i===hl));const d=list.children[hl];if(d)d.scrollIntoView({block:'nearest'})}
  inp.addEventListener('input',()=>open(false));
@@ -840,7 +844,7 @@ function combo(id,items,pick){
 }
 combo('client',()=>Object.keys(CL).map(c=>({l:c})),x=>{const el=document.getElementById('client');el.value=x.l;F.client=x.l;updEscList();persist();el.blur()});
 ['contacts','cc'].forEach(L=>{const id=LISTS[L].pre+'-name';
- combo(id,()=>allContacts().filter(c=>!inAny(c.n)).map(c=>({l:c.n,s:[c.r,c.p].filter(Boolean).join(' · '),c})),x=>{F[L].push({...x.c});document.getElementById(id).value='';renderContacts();persist();toast('נוסף: '+x.c.n)})});
+ combo(id,()=>allContacts().filter(c=>!inAny(c.n)).map(c=>({l:c.n,s:[c.r,c.p].filter(Boolean).join(' · '),c})),x=>{F[L].push({...x.c});document.getElementById(id).value='';renderContacts();persist();toast('נוסף: '+x.c.n)},noContactsMsg)});
 
 
 /* ---- project number: type 2699 -> PR26-99 */

@@ -54,19 +54,6 @@ body{font-family:'Heebo',sans-serif;background:var(--bg);color:var(--text);min-h
 /* CONTAINER */
 .container{padding:14px 14px calc(90px + var(--safe-bottom));}
 
-/* VOICE */
-.voice-card{background:linear-gradient(135deg,#8A1920,#BC2129);border-radius:16px;padding:16px 18px;margin-bottom:14px;display:flex;align-items:center;gap:14px;color:white;box-shadow:0 4px 16px rgba(188,33,41,.35);}
-.mic-btn{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.4);cursor:pointer;font-size:26px;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:white;touch-action:manipulation;transition:transform .15s;}
-.mic-btn:active{transform:scale(.93);}
-.mic-btn.listening{background:#ef4444;border-color:#fca5a5;animation:pulse 1.4s ease-in-out infinite;}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.5);}50%{box-shadow:0 0 0 14px rgba(239,68,68,0);}}
-.voice-info{flex:1;}
-.voice-title{font-size:14px;font-weight:700;margin-bottom:2px;}
-.voice-hint{font-size:11px;opacity:.75;line-height:1.5;}
-.voice-st{font-size:12px;font-weight:600;margin-top:5px;opacity:.9;}
-.vstep{flex:1;text-align:center;padding:6px 4px;border-radius:8px;font-size:11px;font-weight:700;background:rgba(255,255,255,0.15);color:rgba(255,255,255,0.6);transition:all .2s;}
-.vstep.active{background:rgba(255,255,255,0.35);color:white;}
-.vstep.done{background:rgba(0,200,83,0.4);color:white;}
 
 /* FILTER TABS */
 .filter-tabs{display:flex;background:var(--white);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:12px;gap:4px;}
@@ -206,7 +193,6 @@ td{padding:11px 14px;font-size:13px;vertical-align:middle;}
 .track-tbl .status-toggle{font-size:12px;padding:4px 10px;}
 #wtTableSlot .table-card{border:none;box-shadow:none;border-radius:0;overflow-x:auto;}
 .wt-note{font-size:.78rem;color:#888;margin-top:8px;}
-.voice-card{max-width:1250px;margin:0 auto 14px !important;}
 .stats-bar{display:none !important;}
 @media(min-width:768px){ .table-card{display:block !important;} .cards-list{display:none !important;} .filter-tabs{display:none;} }
 @media(max-width:767px){ .wt-desktop{display:none;} }
@@ -232,30 +218,6 @@ td{padding:11px 14px;font-size:13px;vertical-align:middle;}
 </div>
 
 <div class="container">
-
-  <!-- VOICE -->
-  <div class="voice-card">
-    <div class="voice-info" style="width:100%">
-      <div class="voice-title">הוספה קולית</div>
-      <div id="voiceSteps">
-        <!-- Step indicators -->
-        <div style="display:flex;gap:8px;margin:10px 0;">
-          <div class="vstep active" id="vstep1">1 שם לקוח</div>
-          <div class="vstep" id="vstep2">2 פרויקט</div>
-          <div class="vstep" id="vstep3">3 תיאור</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:12px;">
-          <button class="mic-btn" id="micBtn" onclick="toggleListen()">🎤</button>
-          <div>
-            <div class="voice-st" id="voiceSt">לחץ להקלטת שם הלקוח</div>
-            <div class="voice-box" id="voiceBox"></div>
-          </div>
-        </div>
-        <div id="voicePreview" style="display:none;margin-top:10px;background:rgba(255,255,255,0.15);border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.8;">
-        </div>
-      </div>
-    </div>
-  </div>
 
   <div class="wt-card wt-desktop">
     <div class="wt-head">
@@ -394,8 +356,6 @@ let currentFilter = 'all';
 let sortField = 'date';
 let sortDir = 1;
 let editId = null;
-let recog = null;
-let listening = false;
 
 // ── INIT ──────────────────────────────────────────────────────
 window.onload = () => {
@@ -407,7 +367,7 @@ window.onload = () => {
   document.getElementById('f-date').valueAsDate = new Date();
   cloudSync();
   const slot=document.getElementById('wtTableSlot'); if(slot) slot.appendChild(document.getElementById('tableCard'));
-  render(); updateStats(); initSpeech();
+  render(); updateStats();
 };
 
 function save() {
@@ -449,172 +409,6 @@ function loadSample() {
     {date:'03/05/26',cust:'דנה סיבוס',proj:"ג' סיטי תל השומר",desc:'משטחי פיגום בפיר מעלית',status:'open'},
   ].forEach((r,i)=>{counter++;jobs.push({id:Date.now()+i,num:counter,...r,notes:''});});
   save();
-}
-
-// ── PR FORMAT ────────────────────────────────────────────────
-const HEB_NUM_MAP = {
-  'אחד':1,'אחת':1,'שניים':2,'שתיים':2,'שני':2,'שתי':2,'שנים':2,
-  'שלושה':3,'שלוש':3,'ארבעה':4,'ארבע':4,'חמישה':5,'חמש':5,
-  'שישה':6,'שש':6,'שבעה':7,'שבע':7,'שמונה':8,
-  'תשעה':9,'תשע':9,'עשרה':10,'עשר':10,
-  'עשרים':20,'שלושים':30,'ארבעים':40,'חמישים':50,
-  'שישים':60,'שבעים':70,'שמונים':80,'תשעים':90,
-  'מאה':100,'מאתיים':200
-};
-const HEB_MULTI = {
-  'אחד עשר':11,'אחת עשרה':11,'שניים עשר':12,'שתים עשרה':12,'שנים עשר':12,
-  'שלושה עשר':13,'שלוש עשרה':13,'ארבעה עשר':14,'ארבע עשרה':14,
-  'חמישה עשר':15,'חמש עשרה':15,'שישה עשר':16,'שש עשרה':16,
-  'שבעה עשר':17,'שבע עשרה':17,'שמונה עשר':18,'תשעה עשר':19,'תשע עשרה':19,
-  'שלוש מאות':300,'שלושה מאות':300,'ארבע מאות':400,'ארבעה מאות':400,
-  'חמש מאות':500,'חמישה מאות':500,'שש מאות':600,'שישה מאות':600,
-  'שבע מאות':700,'שבעה מאות':700,'שמונה מאות':800,'תשע מאות':900,'תשעה מאות':900
-};
-
-function parseHebrewNum(str) {
-  str = str.trim();
-  if (!str) return null;
-  if (/^\d+$/.test(str)) return parseInt(str);
-  for (const [phrase, val] of Object.entries(HEB_MULTI)) {
-    str = str.replace(new RegExp(phrase, 'g'), ' ' + val + ' ');
-  }
-  str = str.replace(/\bו(\S)/g, '$1').replace(/\bו\b/g, '');
-  let total = 0, found = false;
-  for (const token of str.split(/\s+/)) {
-    if (!token) continue;
-    const n = parseInt(token);
-    if (!isNaN(n)) { total += n; found = true; continue; }
-    const v = HEB_NUM_MAP[token];
-    if (v !== undefined) { total += v; found = true; }
-  }
-  return found ? total : null;
-}
-
-function formatProjectName(text) {
-  if (!text) return text;
-  const prMatch = text.trim().match(/^(פי\s*אר|p\.?\s*r\.?)\s*/i);
-  if (!prMatch) return text;
-  let rest = text.trim().slice(prMatch[0].length).trim();
-
-  // digits already present
-  const dg = rest.match(/\d+/g);
-  if (dg && dg.length >= 2) return `PR${dg[0]}-${dg[1]}`;
-
-  // comma / "מקף" separator
-  const parts = rest.split(/[,،]\s*|\s+מקף\s+/);
-  if (parts.length >= 2) {
-    const n1 = parseHebrewNum(parts[0]), n2 = parseHebrewNum(parts[1]);
-    if (n1 !== null && n2 !== null) return `PR${n1}-${n2}`;
-  }
-
-  // smart split: unit word followed by a new tens/hundreds word
-  const UNITS = new Set(['אחד','אחת','שניים','שתיים','שני','שתי','שנים','שלושה','שלוש','ארבעה','ארבע','חמישה','חמש','שישה','שש','שבעה','שבע','שמונה','תשעה','תשע']);
-  const STARTS = new Set(['מאה','מאתיים','עשרים','שלושים','ארבעים','חמישים','שישים','שבעים','שמונים','תשעים']);
-  const words = rest.split(/\s+/);
-  for (let i = 1; i < words.length; i++) {
-    const cur = words[i].replace(/^ו/, ''), prev = words[i-1].replace(/^ו/, '');
-    if (STARTS.has(cur) && UNITS.has(prev)) {
-      const n1 = parseHebrewNum(words.slice(0,i).join(' '));
-      const n2 = parseHebrewNum(words.slice(i).join(' '));
-      if (n1 !== null && n2 !== null) return `PR${n1}-${n2}`;
-    }
-  }
-  return text;
-}
-
-// ── SPEECH ───────────────────────────────────────────────────
-// ── 3-STEP VOICE ─────────────────────────────────────────────
-let voiceStep = 1;
-let voiceData = {cust:'',proj:'',desc:''};
-const stepHints = {1:'לחץ והקלט שם לקוח',2:'לחץ והקלט שם פרויקט',3:'לחץ והקלט תיאור עבודה'};
-
-function initSpeech() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { document.getElementById('voiceSt').textContent='⚠️ נא השתמש ב-Chrome'; return; }
-  recog = new SR(); recog.lang='he-IL'; recog.continuous=false; recog.interimResults=true;
-  recog.onresult = e => {
-    let fin='',int='';
-    for(let i=e.resultIndex;i<e.results.length;i++){
-      if(e.results[i].isFinal) fin+=e.results[i][0].transcript;
-      else int+=e.results[i][0].transcript;
-    }
-    showBox(fin||int);
-    if(fin) confirmStep(fin.trim());
-  };
-  recog.onerror = ()=>{ stopListen(); setSt(stepHints[voiceStep]); };
-  recog.onend = ()=>{ if(listening) stopListen(); };
-}
-
-function toggleListen(){ listening?stopListen():startListen(); }
-
-function startListen(){
-  if(!recog){toast('נא פתח ב-Chrome');return;}
-  listening=true;
-  document.getElementById('micBtn').classList.add('listening');
-  document.getElementById('micBtn').textContent='⏹';
-  setSt('🔴 מאזין...');
-  showBox('');
-  try{recog.start();}catch(e){}
-}
-
-function stopListen(){
-  listening=false;
-  document.getElementById('micBtn').classList.remove('listening');
-  document.getElementById('micBtn').textContent='🎤';
-  try{recog.stop();}catch(e){}
-}
-
-function setSt(t){document.getElementById('voiceSt').textContent=t;}
-function showBox(t){const b=document.getElementById('voiceBox');b.style.display=t?'block':'none';b.textContent=t;}
-
-function confirmStep(text){
-  stopListen();
-  showBox('');
-  if(voiceStep===1){
-    voiceData.cust=text;
-    markStep('vstep1','✓ '+text.substring(0,12));
-    document.getElementById('vstep2').classList.add('active');
-    voiceStep=2; setSt(stepHints[2]);
-  } else if(voiceStep===2){
-    voiceData.proj=formatProjectName(text);
-    markStep('vstep2','✓ '+text.substring(0,12));
-    document.getElementById('vstep3').classList.add('active');
-    voiceStep=3; setSt(stepHints[3]);
-  } else if(voiceStep===3){
-    voiceData.desc=text;
-    markStep('vstep3','✓ '+text.substring(0,12));
-    setSt('✅ נשמר!');
-    const today=fmtDate(new Date().toISOString().split('T')[0]);
-    addJob({date:today,cust:voiceData.cust,proj:voiceData.proj,desc:voiceData.desc,status:'open',notes:''});
-    setTimeout(resetVoice,2000);
-  }
-  updatePreview();
-}
-
-function markStep(id,label){
-  const el=document.getElementById(id);
-  el.classList.remove('active'); el.classList.add('done');
-  el.textContent=label;
-}
-
-function updatePreview(){
-  const p=document.getElementById('voicePreview');
-  if(!p) return;
-  p.style.display='block';
-  p.innerHTML=`${voiceData.cust?`<b>לקוח:</b> ${voiceData.cust}<br>`:''}${voiceData.proj?`<b>פרויקט:</b> ${voiceData.proj}<br>`:''}${voiceData.desc?`<b>תיאור:</b> ${voiceData.desc}`:''}`;
-}
-
-function resetVoice(){
-  voiceStep=1; voiceData={cust:'',proj:'',desc:''};
-  const steps=[['vstep1','1 שם לקוח'],['vstep2','2 פרויקט'],['vstep3','3 תיאור']];
-  steps.forEach(([id,label])=>{
-    const el=document.getElementById(id);
-    if(el){el.classList.remove('active','done');el.textContent=label;}
-  });
-  document.getElementById('vstep1').classList.add('active');
-  const p=document.getElementById('voicePreview');
-  if(p) p.style.display='none';
-  setSt(stepHints[1]);
 }
 
 // ── CRUD ─────────────────────────────────────────────────────

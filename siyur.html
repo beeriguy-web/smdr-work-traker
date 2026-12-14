@@ -162,7 +162,7 @@ body.embedded .sticky{top:52px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="cloud.js?v=20261207a"></script>
-<script src="contacts.js?v=20261214a"></script>
+<script src="contacts.js?v=20261214b"></script>
 </head>
 <body>
 <header class="top">
@@ -495,7 +495,7 @@ function saveContactsToSheet(){
  F.contacts.concat(F.cc||[]).forEach(c=>saveContact(c)); // אנשי שמדר לא נשמרים בגיליון (saveContact מדלג)
 }
 // רק אנשי הקשר של החברה שנבחרה (חברה חדשה / לא מוכרת → רק אנשי שמדר, לא כל החברות)
-function companyContacts(){const c=(F.client||'').trim();if(!c)return [];const keys=CL[c]?[c].concat(SC.related(c).filter(k=>k!==c)):SC.related(c);const out=[];keys.forEach(k=>(CL[k]||[]).forEach(x=>{if(!out.some(o=>o.n===x.n))out.push(x)}));return out}
+function companyContacts(){const c=(F.client||'').trim();if(!c)return [];return CL[c]||CL[SC.resolve(c).name]||[]}
 // הודעה כשאין אנשי קשר להצגה: לקוח לא נבחר / חברה חדשה או בלי אנשי קשר / אין התאמה לחיפוש
 function noContactsMsg(q){if(!(F.client||'').trim())return 'בחר קודם לקוח – יוצגו אנשי הקשר שלו';if(!companyContacts().length)return 'אין עדיין אנשי קשר לחברה הזו – מלא פרטים והוסף';return q?'אין התאמה ברשימה - אפשר להוסיף חדש':'כל אנשי הקשר של החברה כבר ברשימה'}
 function allContacts(){const base=companyContacts();return base.concat(INTERNAL.filter(i=>!base.some(b=>b.n===i.n)))}
@@ -863,7 +863,7 @@ function renderEsc(){
 }
 function addEsc(r){const other=r==='אחר';F.escorts.push({r:other?'':r,n:'',other});renderEsc();persist();
  const rows=document.querySelectorAll('#escRows .erow');const last=rows[rows.length-1];if(last)last.querySelector('input').focus()}
-function updEscList(){let d=document.getElementById('escList');if(!d){d=document.createElement('datalist');d.id='escList';document.body.appendChild(d)}d.innerHTML=companyContacts().map(c=>`<option value="${esc(c.n)}">`).join('')}
+function updEscList(){let d=document.getElementById('escList');if(!d){d=document.createElement('datalist');d.id='escList';document.body.appendChild(d)}d.innerHTML=(CL[F.client]||[]).map(c=>`<option value="${esc(c.n)}">`).join('')}
 function escText(){return (F.escorts||[]).filter(e=>e.n.trim()||e.r.trim()).map(e=>[e.r,e.n].filter(x=>x.trim()).join(' – ')).join(', ')}
 
 /* ---------------------------------------------------------------- init */

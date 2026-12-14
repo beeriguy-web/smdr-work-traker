@@ -72,9 +72,6 @@
   }
 
   function companies() { return Object.keys(db); }
-  // מפתח השוואה לשם חברה: בלי גרשיים/נקודות/מקפים/רווחים ובלי "בע"מ" בסוף
-  // ("אביב מליסרון בע\"מ" = "אביב מליסרון בעמ" = "אביב מליסרון")
-  const ckey = s => norm(s).replace(/["'״׳`.,\-–()]/g, '').replace(/\s*בעמ\s*$/, '').replace(/\s+/g, '').toLowerCase();
   // חברה שהוקלדה → השם המלא מהמאגר. {name, known, changed}
   function resolve(typed) {
     const t = norm(typed);
@@ -83,27 +80,11 @@
     const keys = Object.keys(db);
     const ex = keys.find(k => norm(k) === t);
     if (ex) return { name: ex, known: true, changed: ex !== typed };
-    const tk = ckey(t), most = L => L.sort((a, b) => (db[b] || []).length - (db[a] || []).length)[0];
-    const same = keys.filter(k => ckey(k) === tk);
-    if (same.length) return { name: most(same), known: true, changed: true };
-    const one = L => L.length && new Set(L.map(ckey)).size === 1;   // התאמה אחת (או כמה שמות של אותה חברה)
-    const part = keys.filter(k => ckey(k).includes(tk));
-    if (one(part)) return { name: most(part), known: true, changed: true };
-    const inside = keys.filter(k => ckey(k).length > 2 && tk.includes(ckey(k)));   // הוקלד שם ארוך יותר מזה שבגיליון
-    if (one(inside)) return { name: most(inside), known: true, changed: true };
+    const part = keys.filter(k => norm(k).includes(t));
+    if (part.length === 1) return { name: part[0], known: true, changed: true };
     return { name: t, known: false, changed: t !== typed };
   }
-  // כל שמות החברה במאגר שהם אותה חברה (למשל גם "X" וגם "X בע\"מ")
-  function related(company) {
-    const r = resolve(company); if (!r.known) return [];
-    const k = ckey(r.name);
-    return [r.name].concat(Object.keys(db).filter(x => x !== r.name && ckey(x) === k));
-  }
-  function list(company) {
-    const out = [];
-    related(company).forEach(co => (db[co] || []).forEach(c => { if (!out.some(o => norm(o.n) === norm(c.n))) out.push(c); }));
-    return out;
-  }
+  function list(company) { const r = resolve(company); return r.known ? db[r.name] : []; }
   function find(company, name) { return list(company).find(c => norm(c.n) === norm(name)) || null; }
 
   // מעדכן את המאגר המקומי. מחזיר מה צריך לשלוח לגיליון (או null)
@@ -156,7 +137,7 @@
 
   window.SmdrContacts = {
     db, ready, ROLES, norm, isInternal,
-    companies, resolve, related, list, find, save, onChange, onWarn, setFallback,
+    companies, resolve, list, find, save, onChange, onWarn, setFallback,
     get roleSupport() { return roleSupport; }, get loaded() { return loaded; }
   };
 })();

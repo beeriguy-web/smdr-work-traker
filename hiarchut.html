@@ -126,7 +126,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#bc2129;box-sh
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="cloud.js?v=20261207a"></script>
-<script src="contacts.js?v=20261123a"></script>
+<script src="contacts.js?v=20261214a"></script>
 </head>
 <body>
 <header class="top">
@@ -376,7 +376,7 @@ function renderAll(){
  if(F.editOf){ub.style.display='block';ub.innerHTML=`✏️ מצב עדכון: <b>${esc(F.project)}</b>, מהדורה ${F.edition}. שנה רק את מה שהתעדכן. סעיפים שתשנה יסומנו בסיכום "עודכן ${fmtD(today())}".`}else ub.style.display='none';
 }
 // רק אנשי הקשר של החברה שנבחרה (חברה חדשה / לא מוכרת → רשימה ריקה, לא כל החברות)
-function companyContacts(){const c=(F.client||'').trim();if(!c)return [];const cl=DB.clients[c]||DB.clients[SC.resolve(c).name];return cl?cl.contacts:[]}
+function companyContacts(){const c=(F.client||'').trim();if(!c)return [];const keys=DB.clients[c]?[c].concat(SC.related(c).filter(k=>k!==c)):SC.related(c);const out=[];keys.forEach(k=>{const cl=DB.clients[k];(cl?cl.contacts:[]).forEach(x=>{if(!out.some(o=>o.n===x.n))out.push(x)})});return out}
 function allContacts(){return companyContacts()}
 // הודעה כשאין אנשי קשר להצגה: לקוח לא נבחר / חברה חדשה או בלי אנשי קשר / אין התאמה לחיפוש
 function noContactsMsg(q){if(!(F.client||'').trim())return 'בחר קודם לקוח – יוצגו אנשי הקשר שלו';if(!companyContacts().length)return 'אין עדיין אנשי קשר לחברה הזו – מלא פרטים והוסף';return q?'אין התאמה ברשימה - אפשר להוסיף חדש':'כל אנשי הקשר של החברה כבר ברשימה'}

@@ -766,8 +766,8 @@ function handoverData(st,si){
   const cv=String(A('corner').v||'');
   const corner=/חצי פתוחה/.test(cv)?'פינה חיצונית חצי פתוחה':/סגורה/.test(cv)?'פינה חיצונית סגורה':/פתוחה/.test(cv)?'פינה חיצונית פתוחה':'';
   const pm=(st.contacts||[]).find(c=>c.r==='מנהל פרויקט');
-  const contacts=[{role:'מנהל פרויקט',n:pm?pm.n:'',p:pm?pm.p:'',e:pm?pm.m:''},{role:'איש קשר נוסף',n:'',p:'',e:''}]
-   .concat((st.contacts||[]).filter(c=>c!==pm).map(c=>({role:c.r||'',n:c.n||'',p:c.p||'',e:c.m||''})));
+  const others=(st.contacts||[]).filter(c=>c!==pm).map(c=>({role:c.r||'',n:c.n||'',p:c.p||'',e:c.m||''}));
+  const contacts=[{role:'מנהל פרויקט',n:pm?pm.n:'',p:pm?pm.p:'',e:pm?pm.m:''}].concat(others.length?others:[{role:'איש קשר נוסף',n:'',p:'',e:''}]); // בלי שורה ריקה של "איש קשר נוסף" כשיש אנשי קשר
   const ars=st.archs||[];
   return {'hv-client':st.client||'','hv-project':st.project||'','hv-wnum':s&&s.pr?s.pr.replace(/^PR/,''):'','hv-d-supply':s&&s.d||'',
    'hv-stone':stone,'hv-ratchet':s&&s.scaf==='ratchet'?'כן – פיגום רצ\'ט':'','hv-notes':notes.map((x,i)=>(i+1)+'. '+x).join('\n'),

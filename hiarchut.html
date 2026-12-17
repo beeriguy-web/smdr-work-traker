@@ -147,6 +147,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#bc2129;box-sh
 <main>
 <!-- ===================== FORM ===================== -->
 <section class="view on" id="v-form">
+  <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn" onclick="handoverFromForm()" title="ממלא את טופס מסירה לתכנון מהישיבה הזו (לכל סט – טופס נפרד)">📐 צור מסירה לתכנון</button></div>
   <div id="updBanner" class="proto" style="display:none;background:#e8f7ee;border-color:#9ad3b0"></div>
 
   <div class="card" id="c-meta">
@@ -523,7 +524,7 @@ function setsUI(a){
   <div class="mini"><span class="l">מספר בפריוריטי:</span><b style="font-size:13px">PR</b><input dir="ltr" inputmode="numeric" maxlength="5" style="max-width:90px" placeholder="26-69" value="${esc((s.pr||'').replace(/^PR/,''))}" oninput="setPr(${i},this)"><span class="note">לא חובה</span></div>
   <div class="mini"><span class="l">אספקה:</span><input type="date" style="max-width:170px" value="${s.d||''}" onchange="setF(${i},'d',this.value)"><input style="max-width:220px" placeholder="בניין / מגרש" value="${esc(s.b||'')}" oninput="setF(${i},'b',this.value,1)"></div>`+
   [['stone','תבניות אבן'],['inner','תבניות פנים']].map(([k,l])=>`<div class="mini"><span class="l">${l}:</span>`+COMP[k].map(o=>`<button class="${s[k]===o?'on':''}" onclick="setF(${i},'${k}','${o}')">${o}</button>`).join('')+`</div>`).join('')+
-  `<div class="mini"><span class="l">פיגום:</span><span class="note">${SCAF} (קבוע)</span></div><div class="mini"><span class="l">הערה:</span><input placeholder="לדוגמה: מותאם גם לבניין 5, 2 יציקות" value="${esc(s.n||'')}" oninput="setF(${i},'n',this.value,1)"></div>
+  `<div class="mini"><span class="l">פיגום:</span><span class="note">${SCAF} (קבוע)</span></div><div class="mini"><span class="l">הערה:</span><button class="${s.scaf!=='ratchet'?'on':''}" onclick="setScaf(${i},'')" title="ברירת מחדל">פיגום רגיל</button><button class="${s.scaf==='ratchet'?'on':''}" onclick="setScaf(${i},'ratchet')">פיגום רצ'ט</button><input placeholder="לדוגמה: מותאם גם לבניין 5, 2 יציקות" value="${esc(s.n||'')}" oninput="setF(${i},'n',this.value,1)"></div>
   ${i>0?`<div class="mini"><button onclick="copyPrev(${i})">העתק הרכב מהסט הקודם</button></div>`:''}</div>`;
  });
  return h;
@@ -537,7 +538,8 @@ function jobLabel(){return (F.job||'').split(',').filter(x=>x.trim()).length>1?'
 function updJobUI(){const l=document.getElementById('jobLbl');if(l)l.textContent=jobLabel()}
 function setF(i,k,val,quiet){const s=A('sets').sets[i];s[k]=(!quiet&&s[k]===val&&['stone','inner'].includes(k))?'':val;quiet?soft('sets'):after('sets')}
 function copyPrev(i){const s=A('sets').sets;['stone','inner','n'].forEach(k=>s[i][k]=s[i-1][k]);after('sets')}
-function compText(s){const p=[];if(s.stone)p.push('תבניות אבן - '+s.stone);if(s.inner)p.push('תבניות פנים - '+s.inner);p.push('פיגום - '+SCAF);if(s.n)p.push(s.n);return p.join('\n')}
+function setScaf(i,v){A('sets').sets[i].scaf=v;after('sets')}
+function compText(s){const p=[];if(s.stone)p.push('תבניות אבן - '+s.stone);if(s.inner)p.push('תבניות פנים - '+s.inner);p.push('פיגום - '+SCAF+(s.scaf==='ratchet'?' – פיגום רצ\'ט':''));if(s.n)p.push(s.n);return p.join('\n')}
 /* height */
 function heightUI(a){const h=a.h||{};
  const row=(k,l)=>`<div class="mini"><span class="l">${l}:</span>`+['3.00','3.25','3.30'].map(x=>`<button class="${h[k]===x?'on':''}" onclick="setH('${k}','${x}')">${x}</button>`).join('')+`<input style="width:90px" placeholder="אחר" value="${['3.00','3.25','3.30'].includes(h[k])?'':(h[k]||'')}" oninput="(A('height').h=A('height').h||{}).${k}=this.value;soft('height')"> <span class="note">מ'</span></div>`;
@@ -724,12 +726,56 @@ function renderTrk(){
  const list=DB.meetings.filter(m=>stOf(m)!=='cancelled').concat(DB.meetings.filter(m=>stOf(m)==='cancelled')); // cancelled always at the bottom
  b.innerHTML=list.length?list.map(m=>{const e=m.editions[m.editions.length-1];const w=e.rows.filter(r=>r.w).length;const st=stOf(m);const c=st==='cancelled';const S=STATUS[st];
   const sel=`<select onchange="setStatus('${m.id}',this.value)" style="width:auto;padding:4px 8px;font-weight:600;background:${S.bg};color:${S.c};border-color:${S.bg}">`+Object.keys(STATUS).map(k=>`<option value="${k}" ${k===st?'selected':''}>${STATUS[k].t}</option>`).join('')+`</select>`;
-  return `<tr style="${c?'opacity:.6;background:#f6f6f6':''}"><td><b style="${c?'text-decoration:line-through':''}">${esc(m.project)}</b></td><td>${esc(m.client)}</td><td>${fmtD(m.mdate)}</td><td>${m.editions.length}${m.editions.length>1?' (עודכן '+fmtD(e.date)+')':''}</td><td>${w&&!c?`<span class="pill y">${w}</span>`:'—'}</td><td>${sel}</td><td style="white-space:nowrap">${c?'':`<button class="btn sec" onclick="openUpd('${m.id}')">עדכון</button> `}<button class="btn sec" style="color:#bc2129;border-color:#e3cfcf" title="מחק סיכום" onclick="delMeeting('${m.id}')">🗑 מחק</button></td></tr>`}).join(''):'<tr><td colspan="7" class="note">עדיין אין סיכומים שמורים.</td></tr>';
+  return `<tr style="${c?'opacity:.6;background:#f6f6f6':''}"><td><b style="${c?'text-decoration:line-through':''}">${esc(m.project)}</b></td><td>${esc(m.client)}</td><td>${fmtD(m.mdate)}</td><td>${m.editions.length}${m.editions.length>1?' (עודכן '+fmtD(e.date)+')':''}</td><td>${w&&!c?`<span class="pill y">${w}</span>`:'—'}</td><td>${sel}</td><td style="white-space:nowrap">${c?'':`<button class="btn sec" onclick="openUpd('${m.id}')">עדכון</button> <button class="btn sec" onclick="handoverFromTrk('${m.id}')" title="צור מסירה לתכנון מהגרסה האחרונה">📐 מסירה</button> `}<button class="btn sec" style="color:#bc2129;border-color:#e3cfcf" title="מחק סיכום" onclick="delMeeting('${m.id}')">🗑 מחק</button></td></tr>`}).join(''):'<tr><td colspan="7" class="note">עדיין אין סיכומים שמורים.</td></tr>';
 }
 function setStatus(id,v){const m=DB.meetings.find(x=>x.id===id);if(!m)return;m.status=v;delete m.cancelled;persist();renderTrk();toast('הסטטוס עודכן: '+STATUS[v].t)}
 function delMeeting(id){const m=DB.meetings.find(x=>x.id===id);if(!m)return;
  ask(`למחוק את הסיכום של "${esc(m.project)}"${m.editions.length>1?' (כולל כל '+m.editions.length+' המהדורות)':''}? אי אפשר לשחזר.`,()=>{DB.meetings=DB.meetings.filter(x=>x.id!==id);if(F.editOf===id){F.editOf=null;F.edition=1;F._savedEd=null}persist();renderTrk();toast('הסיכום נמחק')})}
 function openUpd(id){const m=DB.meetings.find(x=>x.id===id);const e=m.editions[m.editions.length-1];F=JSON.parse(JSON.stringify(e.state));F.tmplPicked=1;F.editOf=id;F.edition=m.editions.length+1;renderAll();show('form');persist()}
+
+/* ---------------------------------------------------------------- מסירה לתכנון מהישיבה
+   ממלא את טופס המסירה (בדף הראשי) מהישיבה: לקוח, פרויקט, מספר ותאריך אספקה של הסט שנבחר, אנשי קשר, אדריכל,
+   עובי אבן, פרט פינה, רצ'ט – וכל הסעיפים הרלוונטיים כרשימה ממוספרת ב"הנחיות מיוחדות לתכנון". לכל סט – מסירה נפרדת. */
+function handoverFromForm(){commitPendingContact(true);handoverPick(JSON.parse(JSON.stringify(F)))}
+function handoverFromTrk(id){const m=DB.meetings.find(x=>x.id===id);if(!m)return;handoverPick(JSON.parse(JSON.stringify(m.editions[m.editions.length-1].state)))}
+function handoverPick(st){
+ const sets=((st.ans||{}).sets||{}).sets||[];
+ if(sets.length<2)return handoverGo(st,sets.length?0:-1);
+ const box=document.getElementById('mdlBox');window._hvSt=st;
+ box.innerHTML=`<h3 style="margin-top:0">לאיזה סט ליצור מסירה לתכנון?</h3>`+sets.map((s,i)=>`<div style="margin:6px 0"><button class="chip" onclick="closeM();handoverGo(window._hvSt,${i})">הסט ${ORDN[i]}${s.pr?' – '+s.pr:''}${s.d?' – אספקה '+fmtD(s.d):''}${s.b?' – '+esc(s.b):''}</button></div>`).join('')+`<div style="margin-top:10px"><button class="btn sec" onclick="closeM()">ביטול</button></div>`;
+ document.getElementById('mdl').classList.add('on');
+}
+function handoverData(st,si){
+ const keep=F;F=st;
+ try{
+  const sets=(A('sets').sets)||[],s=si>=0?sets[si]:null;
+  const notes=[];
+  if(s){const p=[];if(s.b)p.push(s.b);if(s.stone)p.push('תבניות אבן - '+s.stone);if(s.inner)p.push('תבניות פנים - '+s.inner);p.push('פיגום - '+SCAF+(s.scaf==='ratchet'?' – פיגום רצ\'ט':''));if(s.n)p.push(s.n);
+   notes.push(`הסט ${ORDN[si]}${s.pr?' ('+s.pr+')':''}${s.d?', אספקה '+fmtD(s.d):''}: `+p.join('; '))}
+  if(A('sets').v)notes.push('סטים: '+A('sets').v);
+  qList().forEach(id=>{const q=Q[id];if(!q||['contacts','arch','sets'].includes(q.k))return;const a=A(id);if(a.st==='na'||!isAnswered(id))return;
+   const t=answerText(id).split('\n').map(x=>x.trim()).filter(Boolean).join(' / ');
+   notes.push(q.t.split('\n')[0].replace(/\s*[?:.]\s*$/,'')+': '+(t||'—')+(a.st==='wait'?' (ממתין לתשובת הלקוח)':''))});
+  const cl=String((A('cladding').v)||'');
+  const stone=/אבן\s*22/.test(cl)?'22 מ"מ':/אבן\s*30/.test(cl)?'30 מ"מ':cl.trim();
+  const cv=String(A('corner').v||'');
+  const corner=/חצי פתוחה/.test(cv)?'פינה חיצונית חצי פתוחה':/סגורה/.test(cv)?'פינה חיצונית סגורה':/פתוחה/.test(cv)?'פינה חיצונית פתוחה':'';
+  const pm=(st.contacts||[]).find(c=>c.r==='מנהל פרויקט');
+  const contacts=[{role:'מנהל פרויקט',n:pm?pm.n:'',p:pm?pm.p:'',e:pm?pm.m:''},{role:'איש קשר נוסף',n:'',p:'',e:''}]
+   .concat((st.contacts||[]).filter(c=>c!==pm).map(c=>({role:c.r||'',n:c.n||'',p:c.p||'',e:c.m||''})));
+  const ar=st.arch;
+  return {'hv-client':st.client||'','hv-project':st.project||'','hv-wnum':s&&s.pr?s.pr.replace(/^PR/,''):'','hv-d-supply':s&&s.d||'',
+   'hv-stone':stone,'hv-ratchet':s&&s.scaf==='ratchet'?'כן – פיגום רצ\'ט':'','hv-notes':notes.map((x,i)=>(i+1)+'. '+x).join('\n'),
+   contacts,archs:ar&&(ar.o||ar.n)?[{o:ar.o||'',n:ar.n||'',p:ar.p||'',e:ar.m||''}]:[],corner,
+   _label:(st.project||'')+(s?' – הסט '+ORDN[si]:'')};
+ }finally{F=keep}
+}
+function handoverGo(st,si){
+ const d=handoverData(st,si);
+ let top=null;try{top=window.top!==window&&window.top.hvFromMeeting?window.top:null}catch(e){}
+ if(!top){toast('פתח את הישיבה מתוך האפליקציה הראשית (שמדר פרויקטים) כדי ליצור מסירה');return}
+ top.hvFromMeeting(d);
+}
 
 /* ---------------------------------------------------------------- combobox */
 function combo(id,items,pick,emptyMsg){

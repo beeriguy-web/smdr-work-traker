@@ -668,7 +668,7 @@
     </div>
 </div>
 <div class="hidden-view" id="wt-view" style="max-width:1300px;margin:16px auto 0;"><iframe id="wt-frame" title="מעקב עבודות" style="width:100%;height:calc(100vh - 90px);border:0;border-radius:10px;background:#f4f6fa;" src="avodot.html?v=20261217a"></iframe></div>
-<div class="hidden-view" id="hr-view" style="margin:16px 0 0;"><iframe id="hr-frame" title="ישיבת היערכות לתכנון" allow="clipboard-write" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="hiarchut.html?v=20261217f"></iframe></div>
+<div class="hidden-view" id="hr-view" style="margin:16px 0 0;"><iframe id="hr-frame" title="ישיבת היערכות לתכנון" allow="clipboard-write" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="hiarchut.html?v=20261217g"></iframe></div>
 <div class="hidden-view" id="sr-view" style="margin:16px 0 0;"><iframe id="sr-frame" title="דוח סיור באתר" allow="clipboard-write; web-share" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="siyur.html?v=20261217d"></iframe></div>
 
 <!-- ════ TOAST ════ -->
@@ -1799,6 +1799,19 @@ function listKeys(ta, autoStart) {
 }
 listKeys(document.getElementById('hv-notes'), true);   // כמו קודם: מתחיל ב-"1." אוטומטית
 listKeys(document.getElementById('f-desc'), false);
+/* נקרא מישיבת ההיערכות (hiarchut.html, כפתור "צור מסירה לתכנון") – ממלא את טופס המסירה ופותח אותו */
+function hvFromMeeting(src) {
+    const cur = hvCollect();
+    const has = ['hv-client','hv-project','hv-wnum','hv-notes'].some(k => (cur[k] || '').trim() && !/^\s*1\.\s*$/.test(cur[k])) || cur.contacts.some(c => c.n);
+    if (has && !confirm('בטופס המסירה כבר יש נתונים. להחליף אותם בנתונים מהישיבה' + (src._label ? ' (' + src._label + ')' : '') + '?')) return;
+    const d = Object.assign({ 'hv-to': 'גל - מנהל משרד טכני', 'hv-from': 'גיא בארי - מנהל מכירות ופרויקטים' }, src);
+    const t = new Date(); d['hv-date'] = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+    hvLoad(d);
+    showView('hv');
+    try { queueDraft('hv'); } catch (e) {}
+    window.scrollTo(0, 0);
+    toast('טופס המסירה מולא מהישיבה' + (src._label ? ' – ' + src._label : '') + '. בדוק, השלם תקצוב ופרטים טכניים, וערוך את ההנחיות.');
+}
 function hvNewForm() {
     if (!confirm('לאפס את טופס המסירה ולהתחיל מחדש?')) return;
     hvLoad({ 'hv-to': 'גל - מנהל משרד טכני', 'hv-from': 'גיא בארי - מנהל מכירות ופרויקטים' });

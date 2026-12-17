@@ -467,7 +467,7 @@ function fmtD(iso){if(!iso)return'';const[y,m,d]=iso.split('-');return `${+d}.${
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
 function tog(h){h.parentElement.classList.toggle('closed')}
 function v(id){return document.getElementById(id).value}
-function show(name){
+function show(name){if(name==='sum')commitPendingContacts(true);
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+name));
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===name));
  if(name==='sum'){renderSummary();if(IS_PHONE)prebuild()}if(name==='trk'){renderTrk();if(window.Cloud&&V)Cloud.sync(SY_CLOUD)}
@@ -522,6 +522,12 @@ let edT={};
 function edC(L,i,k,val){F[L][i][k]=val;if(k==='m')rememberInternal(F[L][i]);persist();
  if(k!=='n'){const key=L+i;clearTimeout(edT[key]);edT[key]=setTimeout(()=>saveContact(F[L][i]),k==='r'?0:900)}}
 function inAny(n){return F.contacts.some(x=>x.n===n)||(F.cc||[]).some(x=>x.n===n)}
+/* איש קשר שמולא בשורת ההוספה בלי ללחוץ "הוסף" נכנס אוטומטית: ביציאה מהשורה כשיש טלפון, ב-Enter בטלפון, ותמיד לפני דוח / PDF / מייל / שמירה */
+function commitPendingContacts(any){Object.keys(LISTS).forEach(L=>{const pre=LISTS[L].pre;if(v(pre+'-name').trim()&&(any||v(pre+'-phone').trim()))addContact(L)})}
+document.addEventListener('focusout',e=>{const box=e.target.closest&&e.target.closest('.addbox');if(!box||!box.querySelector('#nc-name,#cc-name'))return;
+ setTimeout(()=>{if(!box.contains(document.activeElement))commitPendingContacts(false)},150)});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const id=e.target.id;if(id!=='nc-phone'&&id!=='cc-phone')return;
+ const L=id==='nc-phone'?'contacts':'cc',pre=LISTS[L].pre;if(!v(pre+'-name').trim())return;e.preventDefault();addContact(L);document.getElementById(pre+'-name').focus()});
 function addContact(L){
  const pre=LISTS[L].pre;const n=v(pre+'-name').trim();if(!n){toast('צריך שם');return}
  const ex=allContacts().find(x=>x.n===n);
@@ -716,6 +722,7 @@ function fitImg(src,w,h,k){return new Promise(ok=>{const im=new Image();im.onloa
  g.drawImage(im,(c.width-dw)/2,(c.height-dh)/2,dw,dh);ok(c.toDataURL('image/jpeg',.9))};im.onerror=()=>ok(src);im.src=src})}
 function tallImg(im){if(im.naturalHeight>im.naturalWidth*1.05)im.classList.add('tall')}
 async function buildPdf(){ // -> File
+ commitPendingContacts(true);
  renderSummary();
  const el=document.getElementById('paper');
  const oldW=el.style.width,oldMW=el.style.maxWidth;el.style.width='800px';el.style.maxWidth='800px'; // same page layout on every device
@@ -782,7 +789,7 @@ function mailLink(){
  return `mailto:${F.contacts.map(c=>c.m).filter(Boolean).join(',')}?cc=${ccList().replace(/, /g,',')}&subject=${encodeURIComponent(M.subj)}&body=${encodeURIComponent(rtlLines(M.body))}`;
 }
 function openMail(){window.top.location.href=mailLink()}
-async function sendReport(fromParent){ // fromParent: the toolbar's "שלח במייל" – the parent window opens the mail itself (it holds the tap)
+async function sendReport(fromParent){commitPendingContacts(true); // fromParent: the toolbar's "שלח במייל" – the parent window opens the mail itself (it holds the tap)
  if(!toList()){toast('⚠ לא נבחרו נמענים עם מייל – בחר ב"נמעני הדוח"');show('form');document.getElementById('c-contacts').classList.remove('closed');return null}
  const btn=document.getElementById('shareBtn');btn.disabled=true;const old=btn.textContent;btn.textContent='מכין את הדוח...';
  try{
@@ -810,7 +817,7 @@ function showHelper(){
 
 
 /* ---------------------------------------------------------------- tracker */
-function saveVisit(status){
+function saveVisit(status){commitPendingContacts(true);
  const R=rows();if(!F.id)F.id='v'+Date.now();
  if(status)F.status=status;
  const rec={id:F.id,project:F.project||'ללא שם',client:F.client,date:F.date,bad:R.bad.length,status:F.status||'draft',saved:today(),state:JSON.parse(JSON.stringify(F))};

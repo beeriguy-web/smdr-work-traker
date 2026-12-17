@@ -339,7 +339,7 @@ function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 function fmtD(iso){if(!iso)return'';const[y,m,d]=iso.split('-');return `${+d}.${+m}.${y.slice(2)}`}
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200)}
 function tog(h){h.parentElement.classList.toggle('closed')}
-function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='sum')renderSummary();if(v==='trk'){renderTrk();if(window.Cloud)Cloud.sync(HR_CLOUD)}scrollTo(0,0)}
+function show(v){if(v==='sum')commitPendingContact(true);document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='sum')renderSummary();if(v==='trk'){renderTrk();if(window.Cloud)Cloud.sync(HR_CLOUD)}scrollTo(0,0)}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 /* ---------------------------------------------------------------- answers */
@@ -412,6 +412,10 @@ function onContactPick(){
  const val=v('nc-name').trim();const c=allContacts().find(x=>cLabel(x)===val||x.n===val);
  if(c){if(!F.contacts.some(x=>x.n===c.n&&x.m===c.m))F.contacts.push(c);document.getElementById('nc-name').value='';renderContacts();refreshQ('contacts');updProg();persist();toast('נוסף: '+c.n)}
 }
+/* איש קשר שמולא בשורת ההוספה ולא נלחץ "הוסף" – נכנס אוטומטית: כשיוצאים מהשורה אחרי שיש טלפון, ובכל מעבר לסיכום / PDF / מייל */
+function commitPendingContact(any){const n=v('nc-name').trim();if(!n)return;if(any||v('nc-phone').trim())addContact()}
+document.addEventListener('focusout',e=>{const box=e.target.closest&&e.target.closest('.addbox');if(!box||!box.querySelector('#nc-name'))return;
+ setTimeout(()=>{if(!box.contains(document.activeElement))commitPendingContact(false)},150)});
 function addContact(){
  const n=v('nc-name').trim(); if(!n){toast('צריך שם');return}
  const ex=allContacts().find(x=>cLabel(x)===n||x.n===n);if(ex){onContactPick();return}
@@ -653,7 +657,7 @@ function mailText(waits,ed,R,upd){
 }
 function goSummary(){show('sum')}
 
-async function makePdf(){
+async function makePdf(){commitPendingContact(true);
  const btn=document.getElementById('pdfBtn');btn.disabled=true;const old=btn.textContent;btn.textContent='מפיק PDF...';
  try{
   saveMeeting(true);saveContactsToSheet();
@@ -689,13 +693,13 @@ async function makePdf(){
  }catch(e){toast(e&&e.code==='declined'?'ההורדה בוטלה':'שגיאה בהפקת PDF: '+(e.message||e.code||e))}
  finally{btn.disabled=false;btn.textContent=old}
 }
-function prepareMail(){saveMeeting(true);markSent();saveContactsToSheet();renderSummary();show('sum');const M=window._mail;return {to:F.contacts.map(c=>c.m).filter(Boolean).join(';'),subj:M.subj,body:M.body}}
+function prepareMail(){commitPendingContact(true);saveMeeting(true);markSent();saveContactsToSheet();renderSummary();show('sum');const M=window._mail;return {to:F.contacts.map(c=>c.m).filter(Boolean).join(';'),subj:M.subj,body:M.body}}
 function sendMail(){
  const m=prepareMail();
  openMailWithBody(`mailto:${m.to}?cc=smdr.tech@smdrtech.co.il&subject=${encodeURIComponent(m.subj)}`,m.body,'צרף את קובץ ה-PDF');
 }
 function copyMail(){const t=window._mail.body;navigator.clipboard.writeText(t).then(()=>toast('נוסח המייל הועתק ✓'),()=>toast('ההעתקה נחסמה - סמן והעתק ידנית'))}
-function saveMeeting(quiet){
+function saveMeeting(quiet){commitPendingContact(true);
  const R=rows();const snap={date:today(),rows:R,state:JSON.parse(JSON.stringify(F))};
  let m=F.editOf&&DB.meetings.find(x=>x.id===F.editOf);
  if(m&&F._savedEd===F.edition&&m.editions.length>=F.edition){m.editions[F.edition-1]=snap}
@@ -760,6 +764,7 @@ document.addEventListener('keydown',e=>{
   if(el.tagName==='TEXTAREA'&&(e.shiftKey||e.altKey)){e.preventDefault();newLine(el);return}
   e.preventDefault();
   if(el.id==='nc-name'&&el.value.trim()){document.getElementById('nc-role').focus();return}
+  if(el.id==='nc-phone'&&v('nc-name').trim()){addContact();document.getElementById('nc-name').focus();return}
   moveF(el,1);return}
  if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&el.tagName!=='SELECT'&&el.type!=='date'){
   let st=null,en=null,len=(el.value||'').length;try{st=el.selectionStart;en=el.selectionEnd}catch(x){}

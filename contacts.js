@@ -18,7 +18,7 @@
   if (window.SmdrContacts) return;
   const API = 'https://script.google.com/macros/s/AKfycbxy_ApQma-kWOy05t8XaoukNeIr44z9KluSRdw4niWlX-9MbERgC1P9o9alMA3KH4o5/exec';
   const CACHE = 'smdr_contacts_cache_v1';
-  const ROLES = ['מנהל פרויקט', 'מהנדס ביצוע', 'מנהל עבודה', 'מנהל אזור', 'מנכ"ל', 'רכש', 'הנהלת חשבונות', 'ממונה בטיחות', 'אחר'];
+  const ROLES = ['מנהל פרויקט', 'מהנדס ביצוע', 'מנהל עבודה', 'מנהל אזור', 'מנכ"ל', 'סמנכ"ל ביצוע', 'סמנכ"ל רכש', 'סמנכ"ל הנדסה', 'רכש', 'הנהלת חשבונות', 'ממונה בטיחות', 'אחר'];
 
   const norm = s => String(s == null ? '' : s).replace(/[​-‏‪-‮⁠-⁯﻿]/g, '').replace(/\s+/g, ' ').trim();
   const isInternal = e => /@smdrtech\.co\.il\s*$/i.test(String(e || ''));

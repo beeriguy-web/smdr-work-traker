@@ -318,13 +318,22 @@ function checkClient(silent){
 }
 function setClientNote(t){let n=document.getElementById('clientNote');const el=document.getElementById('client');if(!n&&el){n=document.createElement('div');n.id='clientNote';n.style.cssText='font-size:12px;color:#9a1a21;min-height:14px;margin-top:2px';el.closest('label').appendChild(n)}if(n)n.textContent=t}
 fetch(SHEETS_API+'?type=architects').then(r=>{if(!r.ok)throw 0;return r.json()}).then(rows=>{
- DB.archs=rows.filter(x=>x.office).map(x=>({o:String(x.office).trim(),n:String(x.name||'').trim(),m:String(x.email||'').trim(),p:String(x.phone||'').trim()}));persist();
+ARCH_UP=rows.some(x=>x&&x.up); DB.archs=rows.filter(x=>x.office).map(x=>({o:String(x.office).trim(),n:String(x.name||'').trim(),m:String(x.email||'').trim(),p:String(x.phone||'').trim()}));persist();
 }).catch(()=>{});
+/* אדריכל נשמר בגיליון מיד (כמו אנשי קשר): חדש (משרד+שם) – נוסף; קיים – טלפון/מייל מתעדכנים (רק מול סקריפט גרסה 6, ARCH_UP) */
+let ARCH_UP=false;
+const nk=x=>String(x||'').replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g,'').replace(/\s+/g,' ').trim();
+function saveArch(a){
+ if(!a||!nk(a.o))return;
+ const d=DB.archs.find(x=>nk(x.o)===nk(a.o)&&nk(x.n)===nk(a.n));
+ if(!d){DB.archs.push({...a});postSheet({type:'architect',office:a.o,name:a.n,phone:a.p,email:a.m});persist();return}
+ if(ARCH_UP&&((a.p&&a.p!==d.p)||(a.m&&a.m!==d.m))){if(a.p)d.p=a.p;if(a.m)d.m=a.m;postSheet({type:'architect',office:d.o,name:d.n,phone:a.p,email:a.m});persist()}
+}
 function postSheet(obj){return fetch(SHEETS_API,{method:'POST',body:JSON.stringify(obj)}).then(r=>{if(!r.ok)throw 0}).catch(()=>toast('⚠ השמירה לגיליון נכשלה - בדוק את הגיליון'))}
 function saveContactsToSheet(){
- if(!F.client.trim())return;checkClient(true);
+ normArch(F);F.archs.forEach(saveArch);   // אדריכלים – גם בלי לקוח
+ if(!F.client.trim()){persist();return}checkClient(true);
  F.contacts.forEach(c=>saveContact(c));
- F.archs.forEach(a=>{if(a&&a.o&&!DB.archs.some(x=>x.o===a.o)){DB.archs.push({...a});postSheet({type:'architect',office:a.o,name:a.n,phone:a.p,email:a.m})}});
  persist();
 }
 let F; // current form state
@@ -417,8 +426,9 @@ function dbFind(c){const cl=DB.clients[F.client];return cl?cl.contacts.find(x=>x
 let edT={};
 function edC(i,k,val){const c=F.contacts[i];c[k]=val;refreshQ('contacts');persist();
  if(k!=='n'){clearTimeout(edT[i]);edT[i]=setTimeout(()=>saveContact(F.contacts[i]),k==='r'?0:900)}}
-function edA(i,k,val){const a=F.archs[i];if(!a)return;const o=a.o;a[k]=val;const d=DB.archs.find(x=>x.o===o);if(d&&d!==a)d[k]=val;refreshQ('arch');persist()}
-function pushArch(a){normArch(F);if(F.archs.some(x=>x.o===a.o)){toast('המשרד כבר ברשימה');return false}F.archs.push(a);return true}
+let edAT={};
+function edA(i,k,val){const a=F.archs[i];if(!a)return;a[k]=val;refreshQ('arch');persist();clearTimeout(edAT[i]);edAT[i]=setTimeout(()=>saveArch(F.archs[i]),900)}
+function pushArch(a){normArch(F);if(F.archs.some(x=>nk(x.o)===nk(a.o)&&nk(x.n)===nk(a.n))){toast('האדריכל כבר ברשימה');return false}F.archs.push(a);saveArch(a);return true}
 function rmContact(i){F.contacts.splice(i,1);renderContacts();refreshQ('contacts');updProg();persist()}
 function onContactPick(){
  const val=v('nc-name').trim();const c=allContacts().find(x=>cLabel(x)===val||x.n===val);
@@ -439,11 +449,11 @@ function addContact(){
 function onArchPick(){const o=v('na-office').trim();const a=DB.archs.find(x=>x.o===o);if(a){pushArch({...a});['na-office','na-name','na-mail','na-phone'].forEach(k=>document.getElementById(k).value='');renderContacts();refreshQ('arch');updProg();persist()}}
 function addArch(){
  const o=v('na-office').trim(); if(!o){toast('צריך שם משרד');return}
- const ex=DB.archs.find(x=>x.o===o);if(ex){onArchPick();return}
  const a={o,n:v('na-name').trim(),m:v('na-mail').trim(),p:v('na-phone').trim()};
+ const ex=DB.archs.find(x=>nk(x.o)===nk(o)&&(!a.n||nk(x.n)===nk(a.n)));if(ex&&!a.m&&!a.p){a.n=ex.n;a.m=ex.m;a.p=ex.p}
  if(!pushArch(a))return;
  ['na-office','na-name','na-mail','na-phone'].forEach(k=>document.getElementById(k).value='');
- renderContacts();refreshQ('arch');updProg();persist();toast('אדריכל חדש נוסף - יישמר במאגר בהפקת PDF / שליחה');
+ renderContacts();refreshQ('arch');updProg();persist();toast('אדריכל נוסף ונשמר במאגר ✓');
 }
 function v(id){return document.getElementById(id).value}
 

@@ -7,6 +7,9 @@
  *    (אותה חברה + אותו שם) מתעדכן במקום להיכפל; נעילה נגד שמירות במקביל
  *  - גרסה 4 (25.11.2026): לשונית "דרכי תיקון" לדוח סיור באתר – אפשרויות תיקון לכל סעיף
  *  - גרסה 5 (11.12.2026): חברה חדשה נכנסת בסוף הגיליון אחרי 2 שורות רווח
+ *  - גרסה 6 (18.12.2026): אדריכלים – אותו משרד + אותו שם מתעדכן (טלפון/מייל) במקום להיכפל;
+ *    אדריכל חדש ממשרד קיים נכנס מתחת למשרד, משרד חדש בסוף אחרי 2 שורות רווח;
+ *    organizeAll() – סידור חד-פעמי: מקבץ כל חברה / משרד יחד עם 2 שורות רווח ביניהם (עם גיבוי)
  ***************************************************************/
 const SHEET_ID = SpreadsheetApp.getActiveSpreadsheet().getId();
 const SHEET_NAME = 'contacts';
@@ -99,7 +102,8 @@ function doGet(e) {
   // אדריכלים – רק לטופס מסירת פרויקטים לתכנון
   if (p.type === 'architects') {
     const data = getArchSheet().getDataRange().getValues();
-    const rows = data.slice(1).map(row => ({ office: row[0], name: row[1], phone: row[2], email: row[3] }));
+    // up:1 = הסקריפט מעדכן אדריכל קיים (גרסה 6) – הטפסים שולחים עדכוני טלפון/מייל רק כשהוא קיים
+    const rows = data.slice(1).filter(row => row[0] || row[1]).map(row => ({ office: row[0], name: row[1], phone: row[2], email: row[3], up: 1 }));
     return json_(rows);
   }
 
@@ -107,7 +111,7 @@ function doGet(e) {
   const sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName(SHEET_NAME);
   const data = sheet.getDataRange().getValues();
   // role תמיד קיים בתשובה (גם ריק) – כך הטפסים יודעים שהסקריפט תומך בתפקידים ובעדכון
-  const rows = data.slice(1).map(row => ({ company: row[0], name: row[1], phone: row[2], email: row[3], role: row[4] || '' }));
+  const rows = data.slice(1).filter(row => row[0] || row[1]).map(row => ({ company: row[0], name: row[1], phone: row[2], email: row[3], role: row[4] || '' }));
   return json_(rows);
 }
 
@@ -132,22 +136,34 @@ function doPost(e) {
   // קובץ לדרייב (תמונה / PDF): {type:'file', folder, filename, mime, b64}
   if (data.type === 'file') return json_(saveFile_(data));
 
-  // אדריכל חדש – נכנס לגיליון האדריכלים, ליד שאר האדריכלים מאותו משרד
+  // אדריכל: אותו משרד + אותו שם → עדכון טלפון/מייל; אחרת מתחת לאדריכלים של אותו משרד; משרד חדש – בסוף אחרי 2 שורות רווח
   if (data.type === 'architect') {
-    const sh = getArchSheet();
-    const offices = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();
-    let lastMatchRow = -1;
-    for (let i = 1; i < offices.length; i++) {
-      if (offices[i][0] === data.office) lastMatchRow = i + 1;
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      const sh = getArchSheet();
+      const last = sh.getLastRow();
+      const vals = last ? sh.getRange(1, 1, last, 4).getValues() : [];
+      const of = normKey_(data.office), nm = normKey_(data.name);
+      let lastMatchRow = -1, existRow = -1;
+      for (let i = 1; i < vals.length; i++) {
+        if (normKey_(vals[i][0]) === of) {
+          lastMatchRow = i + 1;
+          if (normKey_(vals[i][1]) === nm) existRow = i + 1;
+        }
+      }
+      if (existRow !== -1) {
+        const cur = vals[existRow - 1];
+        sh.getRange(existRow, 1, 1, 4).setValues([[cur[0], cur[1], data.phone ? data.phone : cur[2], data.email ? data.email : cur[3]]]);
+        return json_({status: 'updated'});
+      }
+      const row = [data.office || '', data.name || '', data.phone || '', data.email || ''];
+      if (lastMatchRow === -1) putAfterGap_(sh, last, row);
+      else { sh.insertRowAfter(lastMatchRow); sh.getRange(lastMatchRow + 1, 1, 1, 4).setValues([row]); }
+      return json_({status: 'added'});
+    } finally {
+      lock.releaseLock();
     }
-    const row = [data.office || '', data.name || '', data.phone || '', data.email || ''];
-    if (lastMatchRow === -1) {
-      sh.appendRow(row);
-    } else {
-      sh.insertRowAfter(lastMatchRow);
-      sh.getRange(lastMatchRow + 1, 1, 1, 4).setValues([row]);
-    }
-    return json_({status: 'ok'});
   }
 
   // איש קשר: אם כבר קיים (אותה חברה + אותו שם) – מעדכנים טלפון/מייל/תפקיד; אחרת מוסיפים ליד אנשי הקשר של אותה חברה
@@ -177,12 +193,7 @@ function doPost(e) {
     }
     const row = [data.company, data.name, data.phone || '', data.email || '', data.role || ''];
     if (lastMatchRow === -1) {
-      // חברה חדשה: בסוף הגיליון, אחרי 2 שורות רווח מהחברה הקודמת (מיד אחרי הכותרת אם הגיליון ריק)
-      const GAP = 2;
-      const target = last <= 1 ? 2 : last + GAP + 1;
-      const max = sheet.getMaxRows();
-      if (target > max) sheet.insertRowsAfter(max, target - max);
-      sheet.getRange(target, 1, 1, 5).setValues([row]);
+      putAfterGap_(sheet, last, row);   // חברה חדשה: בסוף הגיליון, אחרי 2 שורות רווח מהחברה הקודמת
     } else {
       sheet.insertRowAfter(lastMatchRow);
       sheet.getRange(lastMatchRow + 1, 1, 1, 5).setValues([row]);
@@ -191,6 +202,46 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// שורת רשומה חדשה בסוף הגיליון, אחרי GAP שורות רווח (מיד אחרי הכותרת אם הגיליון ריק)
+const GAP = 2;
+function putAfterGap_(sh, last, row) {
+  const target = last <= 1 ? 2 : last + GAP + 1;
+  const max = sh.getMaxRows();
+  if (target > max) sh.insertRowsAfter(max, target - max);
+  sh.getRange(target, 1, 1, row.length).setValues([row]);
+}
+
+/* ============================ סידור חד-פעמי ============================
+   organizeAll – מריצים פעם אחת מתוך עורך ה-Apps Script (בחירת הפונקציה בסרגל העליון → הפעלה).
+   כל חברה (ובלשונית האדריכלים – כל משרד) מקובצת יחד, לפי סדר ההופעה הראשונה שלה בגיליון,
+   עם 2 שורות רווח בין חברה לחברה. לפני הסידור נשמר עותק גיבוי של כל לשונית. */
+function organizeAll() {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  const done = [];
+  [SHEET_NAME, ARCH_SHEET_NAME].forEach(name => {
+    const sh = ss.getSheetByName(name);
+    if (!sh || sh.getLastRow() < 2) return;
+    const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd.MM.yy HH:mm');
+    sh.copyTo(ss).setName(name + ' – גיבוי ' + stamp);
+    const cols = sh.getLastColumn(), last = sh.getLastRow();
+    const rows = sh.getRange(2, 1, last - 1, cols).getValues().filter(r => r.some(c => String(c).trim() !== ''));
+    const groups = [], idx = {};
+    rows.forEach(r => {
+      const k = normKey_(r[0]);
+      if (!(k in idx)) { idx[k] = groups.length; groups.push([]); }
+      groups[idx[k]].push(r);
+    });
+    const out = [];
+    groups.forEach((g, i) => { if (i) for (let j = 0; j < GAP; j++) out.push(new Array(cols).fill('')); g.forEach(r => out.push(r)); });
+    sh.getRange(2, 1, last - 1, cols).clearContent();
+    const need = out.length + 1, max = sh.getMaxRows();
+    if (need > max) sh.insertRowsAfter(max, need - max);
+    if (out.length) sh.getRange(2, 1, out.length, cols).setValues(out);
+    done.push(name + ': ' + groups.length + ' קבוצות, ' + rows.length + ' שורות');
+  });
+  Logger.log('סודר ✓ ' + done.join(' | '));
 }
 
 /* ============================ מעקבים ============================ */

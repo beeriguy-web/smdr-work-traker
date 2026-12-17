@@ -324,11 +324,13 @@ function postSheet(obj){return fetch(SHEETS_API,{method:'POST',body:JSON.stringi
 function saveContactsToSheet(){
  if(!F.client.trim())return;checkClient(true);
  F.contacts.forEach(c=>saveContact(c));
- const a=F.arch;if(a&&a.o&&!DB.archs.some(x=>x.o===a.o)){DB.archs.push({...a});postSheet({type:'architect',office:a.o,name:a.n,phone:a.p,email:a.m})}
+ F.archs.forEach(a=>{if(a&&a.o&&!DB.archs.some(x=>x.o===a.o)){DB.archs.push({...a});postSheet({type:'architect',office:a.o,name:a.n,phone:a.p,email:a.m})}});
  persist();
 }
 let F; // current form state
-function blank(){return{tmpl:'G',client:'',project:'',job:'',date:today(),contacts:[],arch:null,ans:{},extra:[],editOf:null,edition:1}}
+// אדריכלים: מערך F.archs (פעם היה אדריכל אחד F.arch – מומר אוטומטית)
+function normArch(o){if(o&&!Array.isArray(o.archs)){o.archs=o.arch?[o.arch]:[]}if(o)delete o.arch;return o}
+function blank(){return{tmpl:'G',client:'',project:'',job:'',date:today(),contacts:[],archs:[],ans:{},extra:[],editOf:null,edition:1}}
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')} // local (Israel) date, not UTC
 function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function persist(){try{localStorage.setItem('hiarchut_db_live',JSON.stringify(DB));localStorage.setItem('hiarchut_draft_live',JSON.stringify(F))}catch(e){}if(window.Cloud)Cloud.queue(HR_CLOUD,2500)}
@@ -355,7 +357,7 @@ function dueOpt(id){const q=Q[id],v=A(id).v||'';return (q.due||[]).map(i=>q.o[i]
 function answerText(id){
  const a=A(id),q=Q[id];
  if(q.k==='contacts'){const c=F.contacts.map(x=>x.n+(x.r?' - '+x.r:'')).join('\n');return [c,a.v].filter(Boolean).join('\n')}
- if(q.k==='arch'){return [F.arch?F.arch.o+(F.arch.n?' - '+F.arch.n:''):'',a.v].filter(Boolean).join('\n')}
+ if(q.k==='arch'){normArch(F);return F.archs.map(x=>x.o+(x.n?' - '+x.n:'')).concat(a.v?[a.v]:[]).filter(Boolean).join('\n')}
  if(q.k==='height'){const h=a.h||{};const p=[];if(h.s)p.push(`תבניות אבן וחוץ ${h.s} מ'`);if(h.i)p.push(`תבניות פנים ${h.i} מ'`);const off=a.off||{};if(hBig()){if(!off.p)p.push('גובה 3.30 מ\' ומעלה - נדרש פרופיל חיזוק שלישי');if(!off.t)p.push('גובה 3.30 מ\' ומעלה - הובלה מיוחדת (ליווי / משאית מיוחדת)')}if(a.v)p.push(a.v);return p.join('\n')}
  if(q.k==='frames'){const fr=a.fr||{};const p=Object.keys(fr).map(k=>k+(fr[k]?' - '+fr[k]:''));if(a.v)p.push(a.v);return p.join('\n')}
  if(q.k==='sets')return '';
@@ -400,21 +402,23 @@ function renderContacts(){
    <input value="${esc(c.m)}" dir="ltr" inputmode="email" placeholder="מייל" oninput="edC(${i},'m',this.value)">
    <input value="${esc(c.p)}" dir="ltr" placeholder="טלפון" oninput="edC(${i},'p',this.value)">
    <button class="x" title="הסר" onclick="rmContact(${i})">✕</button></div>`).join('');
- const a=F.arch;
- document.getElementById('archChips').innerHTML=a?`<div class="crow">
-   <input value="${esc(a.o)}" oninput="edA('o',this.value)">
-   <input value="${esc(a.n)}" placeholder="איש קשר" oninput="edA('n',this.value)">
-   <input value="${esc(a.m)}" dir="ltr" inputmode="email" placeholder="מייל" oninput="edA('m',this.value)">
-   <input value="${esc(a.p)}" dir="ltr" placeholder="טלפון" oninput="edA('p',this.value)">
-   <button class="x" title="הסר" onclick="F.arch=null;renderContacts();refreshQ('arch');updProg();persist()">✕</button></div>`:'';
- document.getElementById('archAdd').style.display=a?'none':'';
- document.getElementById('ccnt').textContent=`${F.contacts.length} אנשי קשר${a?' · '+a.o:''}`;
+ normArch(F);
+ document.getElementById('archChips').innerHTML=F.archs.map((a,i)=>`<div class="crow">
+   <input value="${esc(a.o)}" oninput="edA(${i},'o',this.value)">
+   <input value="${esc(a.n)}" placeholder="איש קשר" oninput="edA(${i},'n',this.value)">
+   <input value="${esc(a.m)}" dir="ltr" inputmode="email" placeholder="מייל" oninput="edA(${i},'m',this.value)">
+   <input value="${esc(a.p)}" dir="ltr" placeholder="טלפון" oninput="edA(${i},'p',this.value)">
+   <button class="x" title="הסר" onclick="F.archs.splice(${i},1);renderContacts();refreshQ('arch');updProg();persist()">✕</button></div>`).join('');
+ document.getElementById('archAdd').style.display=F.archs.length>=4?'none':'';
+ const ao=document.getElementById('na-office');if(ao)ao.placeholder=F.archs.length?'משרד אדריכלים נוסף':'משרד אדריכלים';
+ document.getElementById('ccnt').textContent=`${F.contacts.length} אנשי קשר${F.archs.length?' · '+F.archs.map(a=>a.o).join(', '):''}`;
 }
 function dbFind(c){const cl=DB.clients[F.client];return cl?cl.contacts.find(x=>x.n===c.n):null}
 let edT={};
 function edC(i,k,val){const c=F.contacts[i];c[k]=val;refreshQ('contacts');persist();
  if(k!=='n'){clearTimeout(edT[i]);edT[i]=setTimeout(()=>saveContact(F.contacts[i]),k==='r'?0:900)}}
-function edA(k,val){const o=F.arch.o;F.arch[k]=val;const d=DB.archs.find(x=>x.o===o);if(d&&d!==F.arch)d[k]=val;refreshQ('arch');persist()}
+function edA(i,k,val){const a=F.archs[i];if(!a)return;const o=a.o;a[k]=val;const d=DB.archs.find(x=>x.o===o);if(d&&d!==a)d[k]=val;refreshQ('arch');persist()}
+function pushArch(a){normArch(F);if(F.archs.some(x=>x.o===a.o)){toast('המשרד כבר ברשימה');return false}F.archs.push(a);return true}
 function rmContact(i){F.contacts.splice(i,1);renderContacts();refreshQ('contacts');updProg();persist()}
 function onContactPick(){
  const val=v('nc-name').trim();const c=allContacts().find(x=>cLabel(x)===val||x.n===val);
@@ -432,12 +436,12 @@ function addContact(){
  renderContacts();refreshQ('contacts');updProg();persist();
  if(F.client.trim()){saveContact(c);toast('איש קשר חדש נשמר במאגר ✓')}else toast('איש קשר נוסף - יישמר במאגר אחרי שתבחר לקוח');
 }
-function onArchPick(){const o=v('na-office').trim();const a=DB.archs.find(x=>x.o===o);if(a){F.arch=a;['na-office','na-name','na-mail','na-phone'].forEach(k=>document.getElementById(k).value='');renderContacts();refreshQ('arch');updProg();persist()}}
+function onArchPick(){const o=v('na-office').trim();const a=DB.archs.find(x=>x.o===o);if(a){pushArch({...a});['na-office','na-name','na-mail','na-phone'].forEach(k=>document.getElementById(k).value='');renderContacts();refreshQ('arch');updProg();persist()}}
 function addArch(){
  const o=v('na-office').trim(); if(!o){toast('צריך שם משרד');return}
  const ex=DB.archs.find(x=>x.o===o);if(ex){onArchPick();return}
  const a={o,n:v('na-name').trim(),m:v('na-mail').trim(),p:v('na-phone').trim()};
- F.arch=a;
+ if(!pushArch(a))return;
  ['na-office','na-name','na-mail','na-phone'].forEach(k=>document.getElementById(k).value='');
  renderContacts();refreshQ('arch');updProg();persist();toast('אדריכל חדש נוסף - יישמר במאגר בהפקת PDF / שליחה');
 }
@@ -732,7 +736,7 @@ function renderTrk(){
 function setStatus(id,v){const m=DB.meetings.find(x=>x.id===id);if(!m)return;m.status=v;delete m.cancelled;persist();renderTrk();toast('הסטטוס עודכן: '+STATUS[v].t)}
 function delMeeting(id){const m=DB.meetings.find(x=>x.id===id);if(!m)return;
  ask(`למחוק את הסיכום של "${esc(m.project)}"${m.editions.length>1?' (כולל כל '+m.editions.length+' המהדורות)':''}? אי אפשר לשחזר.`,()=>{DB.meetings=DB.meetings.filter(x=>x.id!==id);if(F.editOf===id){F.editOf=null;F.edition=1;F._savedEd=null}persist();renderTrk();toast('הסיכום נמחק')})}
-function openUpd(id){const m=DB.meetings.find(x=>x.id===id);const e=m.editions[m.editions.length-1];F=JSON.parse(JSON.stringify(e.state));F.tmplPicked=1;F.editOf=id;F.edition=m.editions.length+1;renderAll();show('form');persist()}
+function openUpd(id){const m=DB.meetings.find(x=>x.id===id);const e=m.editions[m.editions.length-1];F=normArch(JSON.parse(JSON.stringify(e.state)));F.tmplPicked=1;F.editOf=id;F.edition=m.editions.length+1;renderAll();show('form');persist()}
 
 /* ---------------------------------------------------------------- מסירה לתכנון מהישיבה
    ממלא את טופס המסירה (בדף הראשי) מהישיבה: לקוח, פרויקט, מספר ותאריך אספקה של הסט שנבחר, אנשי קשר, אדריכל,
@@ -747,7 +751,7 @@ function handoverPick(st){
  document.getElementById('mdl').classList.add('on');
 }
 function handoverData(st,si){
- const keep=F;F=st;
+ const keep=F;F=normArch(st);
  try{
   const sets=(A('sets').sets)||[],s=si>=0?sets[si]:null;
   const notes=[];
@@ -764,10 +768,10 @@ function handoverData(st,si){
   const pm=(st.contacts||[]).find(c=>c.r==='מנהל פרויקט');
   const contacts=[{role:'מנהל פרויקט',n:pm?pm.n:'',p:pm?pm.p:'',e:pm?pm.m:''},{role:'איש קשר נוסף',n:'',p:'',e:''}]
    .concat((st.contacts||[]).filter(c=>c!==pm).map(c=>({role:c.r||'',n:c.n||'',p:c.p||'',e:c.m||''})));
-  const ar=st.arch;
+  const ars=st.archs||[];
   return {'hv-client':st.client||'','hv-project':st.project||'','hv-wnum':s&&s.pr?s.pr.replace(/^PR/,''):'','hv-d-supply':s&&s.d||'',
    'hv-stone':stone,'hv-ratchet':s&&s.scaf==='ratchet'?'כן – פיגום רצ\'ט':'','hv-notes':notes.map((x,i)=>(i+1)+'. '+x).join('\n'),
-   contacts,archs:ar&&(ar.o||ar.n)?[{o:ar.o||'',n:ar.n||'',p:ar.p||'',e:ar.m||''}]:[],corner,
+   contacts,archs:ars.filter(a=>a&&(a.o||a.n)).map(a=>({o:a.o||'',n:a.n||'',p:a.p||'',e:a.m||''})),corner,
    _label:(st.project||'')+(s?' – הסט '+ORDN[si]:'')};
  }finally{F=keep}
 }
@@ -805,7 +809,7 @@ function combo(id,items,pick,emptyMsg){
 }
 combo('client',()=>Object.keys(DB.clients).map(c=>({l:c,v:c})),x=>{const el=document.getElementById('client');el.value=x.v;el.dispatchEvent(new Event('input'));el.blur();setTimeout(()=>document.getElementById('project').focus(),0)});
 combo('nc-name',()=>allContacts().filter(c=>!F.contacts.some(x=>x.n===c.n)).map(c=>({l:c.n,s:[c.r,c.p].filter(Boolean).join(' · '),c})),x=>{F.contacts.push({...x.c});document.getElementById('nc-name').value='';renderContacts();refreshQ('contacts');updProg();persist();toast('נוסף: '+x.c.n)},noContactsMsg);
-combo('na-office',()=>DB.archs.map(a=>({l:a.o,s:a.n,a})),x=>{F.arch={...x.a};document.getElementById('na-office').value='';renderContacts();refreshQ('arch');updProg();persist()});
+combo('na-office',()=>DB.archs.map(a=>({l:a.o,s:a.n,a})),x=>{pushArch({...x.a});document.getElementById('na-office').value='';renderContacts();refreshQ('arch');updProg();persist()});
 
 /* ---------------------------------------------------------------- keyboard: Enter / arrows move between fields */
 function fields(){return [...document.querySelectorAll('#v-form input, #v-form select, #v-form textarea')].filter(e=>!e.disabled&&e.offsetParent!==null&&e.type!=='hidden')}
@@ -829,7 +833,7 @@ document.addEventListener('keydown',e=>{
 
 /* ---------------------------------------------------------------- demo data + init */
 
-F=load('hiarchut_draft_live')||blank();
+F=normArch(load('hiarchut_draft_live')||blank());
 document.getElementById('mdl').onclick=e=>{if(e.target.id==='mdl')closeM()};
 if(!F.editOf&&!F.project&&!Object.keys(F.ans||{}).length)F.date=today(); // untouched draft -> today's date
 new MutationObserver(()=>document.querySelectorAll('#v-form .ans textarea').forEach(t=>{if(!t._g&&t.offsetParent){t._g=1;grow(t)}})).observe(document.getElementById('v-form'),{childList:true,subtree:true});

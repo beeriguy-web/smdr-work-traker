@@ -557,11 +557,10 @@
         <div style="font-size:.75rem;color:#888;margin:-4px 0 6px">מאגר האדריכלים נשמר בנפרד ומנוהל רק מטופס זה</div>
         <div class="table-responsive">
         <table class="hv-table">
-            <thead><tr><th>משרד אדריכלים</th><th>שם אדריכל</th><th>מייל</th><th style="width:150px">טלפון</th><th style="width:34px"></th></tr></thead>
+            <thead><tr><th>משרד אדריכלים</th><th>שם אדריכל</th><th>מייל</th><th style="width:150px">טלפון</th><th style="width:110px"></th></tr></thead>
             <tbody id="hv-archs"></tbody>
         </table>
         </div>
-        <button type="button" class="btn btn-sm btn-outline-danger mt-2" onclick="hvAddArch()">+ הוסף אדריכל</button>
 
         <div class="sec-label">תקצוב</div>
         <div class="table-responsive">
@@ -1504,7 +1503,7 @@ function hvRenderArchs() {
         <td><input id="hv-ar-n-${i}" value="${q(a.n)}" autocomplete="off" placeholder="שם"></td>
         <td><input id="hv-ar-e-${i}" value="${q(a.e)}" type="text" inputmode="email" placeholder="מייל" style="direction:ltr;text-align:right"></td>
         <td><input id="hv-ar-p-${i}" value="${q(a.p)}" type="tel" placeholder="טלפון"></td>
-        <td style="text-align:center">${i > 0 ? `<button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="hvDelArch(${i})">✕</button>` : ''}</td></tr>`).join('');
+        <td style="text-align:center;white-space:nowrap">${i > 0 ? `<button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="hvDelArch(${i})" title="הסר שורה">✕</button>` : ''}${i === hvArchs.length - 1 && hvArchs.length < 5 ? ` <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="hvAddArch()">+ הוסף</button>` : ''}</td></tr>`).join('');
     hvArchOffice(0);
 }
 function hvSyncArchs() { hvArchs = hvArchs.map((a, i) => ({ o: v('hv-ar-o-' + i), n: v('hv-ar-n-' + i), p: v('hv-ar-p-' + i), e: v('hv-ar-e-' + i) })); }

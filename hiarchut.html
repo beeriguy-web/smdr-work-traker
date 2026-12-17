@@ -29,6 +29,8 @@ main{max-width:980px;margin:0 auto;padding:16px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
 input,select,textarea{font:inherit;color:var(--ink);border:1px solid #e3cfcf;border-radius:8px;padding:8px 10px;background:#fff;width:100%}
 textarea{resize:vertical;min-height:38px}
+.ans{position:relative}.ans textarea{padding-left:36px;overflow:hidden}
+.ans .blt{position:absolute;left:5px;top:5px;width:26px;height:26px;border:1px solid #e3cfcf;background:#fff;border-radius:6px;color:#bc2129;font-size:18px;line-height:1;cursor:pointer;padding:0}.ans .blt:hover{background:#fbe4e4}
 input:focus,textarea:focus,select:focus{outline:none;border-color:#bc2129;box-shadow:0 0 0 .18rem rgba(188,33,41,.22)}
 .seg{display:inline-flex;border:1px solid #cfd3d8;border-radius:9px;overflow:hidden}
 .seg button{border:0;background:#fff;padding:8px 16px;font:inherit;cursor:pointer;border-inline-start:1px solid #cfd3d8}
@@ -457,8 +459,8 @@ function fillQ(d,id){
  }
  if(q.date)h+=`<div class="mini"><span class="l">תאריך:</span><input type="date" style="max-width:180px" value="${a.d||''}" onchange="A('${id}').d=this.value;after('${id}')"></div>`;
  if(q.fields){const fv=a.f||{};h+=`<div class="mini extra">`+q.fields.map(([k,l,u])=>`<span class="l" style="min-width:auto">${l}:</span><input style="width:90px" value="${esc(fv[k]||'')}" oninput="(A('${id}').f=A('${id}').f||{}).${k}=this.value;soft('${id}')"><span class="note">${u}</span>`).join('&nbsp;&nbsp;')+`</div>`}
- if(q.k!=='sets'&&q.k!=='height')h+=`<div class="ans" style="margin-top:6px"><textarea rows="1" placeholder="${q.k?'הערה נוספת (אופציונלי)':'תשובה / טקסט חופשי'}" oninput="A('${id}').v=this.value;soft('${id}')">${esc(a.v)}</textarea></div>`;
- else if(q.k==='height')h+=`<div class="ans" style="margin-top:6px"><textarea rows="1" placeholder="הערה (אופציונלי)" oninput="A('${id}').v=this.value;soft('${id}')">${esc(a.v)}</textarea></div>`;
+ if(q.k!=='sets'&&q.k!=='height')h+=`<div class="ans" style="margin-top:6px"><textarea rows="${taRows(a.v)}" placeholder="${q.k?'הערה נוספת (אופציונלי)':'תשובה / טקסט חופשי'}" oninput="A('${id}').v=this.value;grow(this);soft('${id}')">${esc(a.v)}</textarea><button type="button" class="blt" tabindex="-1" title="בולט (Alt+Enter = שורה חדשה)" onmousedown="event.preventDefault()" onclick="bulletLine(this.previousElementSibling)">•</button></div>`;
+ else if(q.k==='height')h+=`<div class="ans" style="margin-top:6px"><textarea rows="${taRows(a.v)}" placeholder="הערה (אופציונלי)" oninput="A('${id}').v=this.value;grow(this);soft('${id}')">${esc(a.v)}</textarea><button type="button" class="blt" tabindex="-1" title="בולט (Alt+Enter = שורה חדשה)" onmousedown="event.preventDefault()" onclick="bulletLine(this.previousElementSibling)">•</button></div>`;
  if(q.dims){const m=a.dm||{};h+=`<div class="mini extra"><span class="l">מידות (ס"מ):</span>`+['h:גובה','w:רוחב','d:עומק'].map(x=>{const[k,l]=x.split(':');return `<input style="width:84px" placeholder="${l}" value="${m[k]||''}" oninput="(A('${id}').dm=A('${id}').dm||{}).${k}=this.value;soft('${id}')">`}).join('')+`</div>`}
  h+=`<div class="qfoot"><button class="tg wait ${a.st==='wait'?'on':''}" onclick="setSt('${id}','wait')">⏳ ממתין לתשובת הלקוח</button><button class="tg na ${a.st==='na'?'on':''}" onclick="setSt('${id}','na')">לא רלוונטי - לא ייכנס לסיכום</button>${q.extra||F.extra.includes(id)?`<button class="tg" onclick="removeExtra('${id}')">הסר סעיף</button>`:''}</div>`;
  d.innerHTML=h;
@@ -474,6 +476,21 @@ function pickOpt(id,btn){
 }
 function setSt(id,st){const a=A(id);a.st=a.st===st?'':st;after(id)}
 function after(id){refreshQ(id);updProg();persist()}
+/* תא הערות כמו באקסל: Alt+Enter (או Shift+Enter) = שורה חדשה, • = בולט */
+function taRows(v){return Math.max(1,String(v||'').split('\n').length)}
+function grow(t){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
+function taFire(t){t.dispatchEvent(new Event('input',{bubbles:true}))}
+function newLine(t){
+ const v=t.value,p=t.selectionStart,q=t.selectionEnd,ls=v.lastIndexOf('\n',p-1)+1,line=v.slice(ls,p);
+ if(/^• ?$/.test(line)&&v.slice(p,(v.indexOf('\n',p)+1||v.length+1)-1).trim()===''){ // בולט ריק – סיום הרשימה
+  t.value=v.slice(0,ls)+v.slice(p);t.selectionStart=t.selectionEnd=ls;taFire(t);return}
+ const ins='\n'+(/^• /.test(line)?'• ':'');
+ t.value=v.slice(0,p)+ins+v.slice(q);t.selectionStart=t.selectionEnd=p+ins.length;taFire(t)}
+function bulletLine(t){
+ if(!t)return;t.focus();const v=t.value,p=t.selectionStart,ls=v.lastIndexOf('\n',p-1)+1;
+ if(v.startsWith('• ',ls)){t.value=v.slice(0,ls)+v.slice(ls+2);t.selectionStart=t.selectionEnd=Math.max(ls,p-2)}
+ else{t.value=v.slice(0,ls)+'• '+v.slice(ls);t.selectionStart=t.selectionEnd=p+2}
+ taFire(t)}
 function soft(id){ // typing: no re-render (keeps focus)
  const d=document.getElementById('q-'+id),a=A(id);
  d.classList.toggle('done',isAnswered(id)&&a.st!=='na');updProg();persist();
@@ -740,7 +757,7 @@ document.addEventListener('keydown',e=>{
  if(!['INPUT','SELECT','TEXTAREA'].includes(el.tagName))return;
  if(el.combo&&el.combo.isOpen()&&['Enter','ArrowDown','ArrowUp'].includes(e.key))return;
  if(e.key==='Enter'){
-  if(el.tagName==='TEXTAREA'&&e.shiftKey)return;
+  if(el.tagName==='TEXTAREA'&&(e.shiftKey||e.altKey)){e.preventDefault();newLine(el);return}
   e.preventDefault();
   if(el.id==='nc-name'&&el.value.trim()){document.getElementById('nc-role').focus();return}
   moveF(el,1);return}
@@ -756,6 +773,8 @@ document.addEventListener('keydown',e=>{
 F=load('hiarchut_draft_live')||blank();
 document.getElementById('mdl').onclick=e=>{if(e.target.id==='mdl')closeM()};
 if(!F.editOf&&!F.project&&!Object.keys(F.ans||{}).length)F.date=today(); // untouched draft -> today's date
+new MutationObserver(()=>document.querySelectorAll('#v-form .ans textarea').forEach(t=>{if(!t._g&&t.offsetParent){t._g=1;grow(t)}})).observe(document.getElementById('v-form'),{childList:true,subtree:true});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#v-form h2'))setTimeout(()=>document.querySelectorAll('#v-form .ans textarea').forEach(t=>{if(t.offsetParent)grow(t)}),30)});
 renderAll();persist();
 if(window.Cloud)setTimeout(()=>Cloud.sync(HR_CLOUD,{quiet:true}),600);
 function route(){const h=location.hash.replace('#','');if(['form','sum','trk'].includes(h))show(h)}

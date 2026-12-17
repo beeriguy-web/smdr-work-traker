@@ -125,8 +125,9 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#bc2129;box-sh
 .paper tr.good td.f{color:#16559f}
 .paper tr.okd td.f{color:#333;font-weight:400}
 .paper tr.pics td{border-top:0;padding-top:0}
-.paper .pp{display:flex;flex-wrap:wrap;gap:8px}
-.paper .pp img{width:calc((100% - 16px) / 3);height:auto;aspect-ratio:4/3;object-fit:contain;background:#f3f3f3;border-radius:5px;border:1px solid #ddd} /* whole photo, 3 per row (~6.3×4.8 cm) */
+.paper .pp{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.paper .pp img{width:calc((100% - 16px) / 3);height:auto;aspect-ratio:4/3;object-fit:contain;background:#f3f3f3;border-radius:5px;border:1px solid #ddd}
+.paper .pp img.tall{aspect-ratio:3/4} /* תמונה אנכית מהטלפון – מסגרת אנכית, כך שהיא ממלאת אותה (2026-12-17) */ /* whole photo, 3 per row (~6.3×4.8 cm) */
 .paper .oklist{columns:2;column-gap:24px;font-size:12.5px;margin:0;padding:8px 22px 8px 12px;border:1px solid #d7ecdf;border-radius:8px;background:#f7fcf9}
 .paper .oklist li{margin:2px 0;break-inside:avoid}
 .paper .gen{white-space:pre-line;font-size:13.5px;border:1px solid #ead6d6;border-radius:8px;padding:10px 12px}
@@ -186,7 +187,7 @@ body.embedded .sticky{top:52px}
     <div class="body">
       <div class="grid">
         <label class="f">לקוח<span class="combo"><input id="client" placeholder="בחר או כתוב" autocomplete="off"><button type="button" class="arr" tabindex="-1">▼</button><span class="combo-list"></span></span></label>
-        <label class="f">פרויקט / שם האתר<input id="project" placeholder="לדוגמה: יובלים גנים"></label>
+        <label class="f">פרויקט<input id="project" placeholder="לדוגמה: יובלים גנים"></label>
         <label class="f">מספר פרויקט<span class="pr"><b>PR</b><input id="job" inputmode="numeric" dir="ltr" placeholder="26-99" maxlength="5"></span></label>
         <label class="f">תאריך הסיור<input id="vdate" type="date"></label>
         <label class="f">קומה / שלב בעבודה<input id="stage" placeholder="לדוגמה: קומה 4, יציקת קירות"></label>
@@ -654,7 +655,7 @@ function findingRows(list,cls,mark){ // one card per finding, every line full wi
  const lbl=cls==='bad'?'מה לתקן':'הערה';
  return list.map(r=>`<div class="fc ${cls}"><div class="fh"><span class="fn">${r.n}</span><span class="fg">${esc(r.g)}</span><span class="fs ${'s'+cls}">${mark}</span></div>
   <div class="fx">${esc(r.t)}</div>${(r.note||'').trim()?`<div class="ff"><b>${lbl}:</b> ${esc(r.note)}</div>`:''}${r.ref?`<div class="fr">סעיף בהוראות: ${esc(r.ref)}</div>`:''}
-  ${r.ph.length?`<div class="pp">${r.ph.map(p=>`<img src="${p}">`).join('')}</div>`:''}</div>`).join('');
+  ${r.ph.length?`<div class="pp">${r.ph.map(p=>`<img src="${p}" onload="tallImg(this)">`).join('')}</div>`:''}</div>`).join('');
 }
 function renderSummary(){
  const R=rows();{const p=document.getElementById('paper');p.style.width='';p.style.maxWidth=''}
@@ -713,12 +714,14 @@ function fitImg(src,w,h,k){return new Promise(ok=>{const im=new Image();im.onloa
  g.fillStyle='#f3f3f3';g.fillRect(0,0,c.width,c.height);
  const r=Math.min(c.width/im.naturalWidth,c.height/im.naturalHeight),dw=im.naturalWidth*r,dh=im.naturalHeight*r;
  g.drawImage(im,(c.width-dw)/2,(c.height-dh)/2,dw,dh);ok(c.toDataURL('image/jpeg',.9))};im.onerror=()=>ok(src);im.src=src})}
+function tallImg(im){if(im.naturalHeight>im.naturalWidth*1.05)im.classList.add('tall')}
 async function buildPdf(){ // -> File
  renderSummary();
  const el=document.getElementById('paper');
  const oldW=el.style.width,oldMW=el.style.maxWidth;el.style.width='800px';el.style.maxWidth='800px'; // same page layout on every device
  const scale=window.innerWidth<700?2:2.5;
  const imgs=[...el.querySelectorAll('.pp img')];
+ await Promise.all(imgs.map(im=>(im.decode?im.decode():Promise.resolve()).catch(()=>{})));imgs.forEach(tallImg);
  for(const im of imgs){const w=im.clientWidth,h=im.clientHeight;if(w&&h){im.dataset.orig=im.src;im.src=await fitImg(im.src,w,h,scale*1.2);im.style.objectFit='fill'}}
  if(imgs.length)await new Promise(r=>setTimeout(r,60));
  const cv=await html2canvas(el,{scale,backgroundColor:'#fff',windowWidth:900});

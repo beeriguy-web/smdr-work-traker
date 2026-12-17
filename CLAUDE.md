@@ -90,6 +90,15 @@ The toolbar has oval view tabs (`showView(name)`): `wo` = the original work-orde
 - **Roles**: shared list `SmdrContacts.ROLES`; stored in column E "תפקיד" of the contacts sheet. A new role overwrites the previous one (people change roles between projects).
 - **Apps Script v3** (`apps-script/Code.gs`): GET returns `role`; contact POST is an upsert (match normalized company+name → update phone/email/role with non-empty values; else insert), under `LockService`. The client detects v3 by the presence of the `role` key (`SmdrContacts.roleSupport`); with the old script it only POSTs brand-new contacts (no updates), so no duplicate rows are created.
 
+## Uniformity pass (2026-12-17)
+
+- All four forms are 980px wide (`.form-card` max-width was 860px; hiarchut/siyur `main` already 980px).
+- Field labels unified: "לקוח", "פרויקט", "מספר פרויקט" (work order still "מספר עבודה" with the `/@...` suffix – pending the user's decision on the label).
+- Work-order number `f-wnum` auto-inserts the dash like the handover form (`hvFmtNum`, 4 digits → `26-41`).
+- Work order: Enter in the first field "שם העבודה" (`f-jobname`, a textarea) now moves to the next field like the other inputs (Shift+Enter = new line).
+- Lists in "תיאור העבודה" (`f-desc`) and "הנחיות מיוחדות לתכנון" (`hv-notes`): toolbar buttons "1." / "•" (`listToggle`) and Word-like Enter (`listKeys`: continues the numbering/bullet, Enter on an empty item ends the list). `hv-notes` still starts with "1." on focus as before; `f-desc` does not.
+- siyur.html photos: portrait photos get a 3:4 frame (`img.tall`, set by `tallImg` on load and again in `buildPdf` after `decode()`), landscape keep 4:3; `.pp` has `align-items:flex-start` so a row doesn't stretch every photo to the tallest one.
+
 ## App icon / home-screen name (added 2026-11-21)
 
 - Home-screen name **"שמדר פרויקטים"**, icon = the round שמדר emblem in white on the brand red (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon-48.png`, traced to vector from the header emblem so it stays sharp). Linked from `index.html`'s `<head>` together with `manifest.webmanifest` (`display: "browser"` on purpose – the app keeps opening as a normal Chrome tab, so mailto/downloads behave exactly as tested). Phones keep the icon from when the shortcut was added: to see a new icon he must remove the shortcut and add it again (Chrome ⋮ → הוספה למסך הבית).

@@ -32,8 +32,11 @@
         .toolbar .btn { font-size: 0.85rem; padding: 6px 14px; }
 
         /* ── Card ── */
+        .list-tools{display:flex;gap:6px;align-items:center;margin:0 0 4px}
+        .list-tools button{border:1px solid #e3cfcf;background:#fff;color:#BC2129;border-radius:6px;min-width:30px;height:26px;font-weight:700;line-height:1;padding:0 6px}
+        .list-tools button:hover{background:#FBE4E4}.list-tools span{font-size:.75rem;color:#888}
         .form-card {
-            max-width: 860px;
+            max-width: 980px;
             margin: 22px auto 60px;
             background: #fff;
             border-radius: 10px;
@@ -392,7 +395,7 @@
         <div class="sec-label">פרטי לקוח ופרויקט</div>
         <div class="row g-3">
             <div class="col-md-6 ac-wrap">
-                <label class="form-label">שם לקוח:</label>
+                <label class="form-label">לקוח:</label>
                 <input class="form-control" id="f-client" placeholder="שם חברה / לקוח"
                        oninput="onClientInput(this.value)" autocomplete="off">
                 <div class="ac-box" id="client-ac"></div>
@@ -416,7 +419,7 @@
                 <label class="form-label">מספר עבודה:</label>
                 <div class="input-group">
                     <span class="input-group-text">/@...</span>
-                    <input class="form-control" id="f-wnum" placeholder="25-41">
+                    <input class="form-control" id="f-wnum" placeholder="25-41" inputmode="numeric" oninput="hvFmtNum(this)">
                     <span class="input-group-text">PR</span>
                 </div>
             </div>
@@ -451,6 +454,7 @@
 
         <!-- Description -->
         <div class="sec-label">תיאור העבודה</div>
+<div class="list-tools"><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="listToggle('f-desc','num')" title="רשימה ממוספרת">1.</button><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="listToggle('f-desc','blt')" title="בולטים">•</button><span>Enter בשורה של רשימה ממשיך אותה · Enter בשורה ריקה מסיים</span></div>
         <textarea class="form-control" id="f-desc" rows="5" placeholder="פרט את העבודה הנדרשת, הנחיות מיוחדות, הערות..."></textarea>
 
         <!-- Attached images: a separate paste target, doesn't touch the תיאור העבודה textarea -->
@@ -525,7 +529,7 @@
                 <div class="ac-box" id="hv-client-ac"></div>
             </div>
             <div class="col-md-6">
-                <label class="form-label">שם הפרויקט / כתובת האתר:</label>
+                <label class="form-label">פרויקט:</label>
                 <input class="form-control" id="hv-project" placeholder="לדוגמה: הרצל 12, רמת גן">
             </div>
             <div class="col-md-6">
@@ -602,6 +606,7 @@
         </div>
 
         <div class="sec-label" style="text-decoration:underline;text-underline-offset:3px;">הנחיות מיוחדות לתכנון הפרויקט</div>
+<div class="list-tools"><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="listToggle('hv-notes','num')" title="רשימה ממוספרת">1.</button><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="listToggle('hv-notes','blt')" title="בולטים">•</button><span>Enter בשורה של רשימה ממשיך אותה · Enter בשורה ריקה מסיים</span></div>
         <textarea class="form-control" id="hv-notes" rows="5" placeholder="1. " autocomplete="off"></textarea>
 
         <div class="sec-label">שרטוט / סקיצה</div>
@@ -665,7 +670,7 @@
 </div>
 <div class="hidden-view" id="wt-view" style="max-width:1300px;margin:16px auto 0;"><iframe id="wt-frame" title="מעקב עבודות" style="width:100%;height:calc(100vh - 90px);border:0;border-radius:10px;background:#f4f6fa;" src="avodot.html?v=20261217a"></iframe></div>
 <div class="hidden-view" id="hr-view" style="margin:16px 0 0;"><iframe id="hr-frame" title="ישיבת היערכות לתכנון" allow="clipboard-write" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="hiarchut.html?v=20261217f"></iframe></div>
-<div class="hidden-view" id="sr-view" style="margin:16px 0 0;"><iframe id="sr-frame" title="דוח סיור באתר" allow="clipboard-write; web-share" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="siyur.html?v=20261217b"></iframe></div>
+<div class="hidden-view" id="sr-view" style="margin:16px 0 0;"><iframe id="sr-frame" title="דוח סיור באתר" allow="clipboard-write; web-share" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="siyur.html?v=20261217c"></iframe></div>
 
 <!-- ════ TOAST ════ -->
 <div class="toast-msg" id="toast"></div>
@@ -886,7 +891,8 @@ function focusableFormFields() {
 }
 
 document.getElementById('main-form').addEventListener('keydown', function (e) {
-    if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+    if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.ctrlKey) return;
+    if (e.target.tagName !== 'INPUT' && e.target.id !== 'f-jobname') return;   // שם העבודה – Enter עובר לשדה הבא (Shift+Enter = שורה חדשה)
     e.preventDefault();
     const fields = focusableFormFields();
     const idx = fields.indexOf(e.target);
@@ -1755,26 +1761,47 @@ function hvLoad(d) {
     hvCornerSel(); hvFillDatalist();
     hvSketches = []; hvRenderThumbs(); hvDefaultSig();
 }
-/* ── הנחיות לתכנון: מספור אוטומטי כמו בוורד ── */
-(function hvNotesNumbering() {
-    const ta = document.getElementById('hv-notes'); if (!ta) return;
-    ta.addEventListener('focus', () => { if (!ta.value.trim()) { ta.value = '1. '; ta.setSelectionRange(3, 3); } });
-    ta.addEventListener('blur', () => { if (/^\s*1\.\s*$/.test(ta.value)) ta.value = ''; });
+/* ── רשימות בתיאור העבודה / הנחיות לתכנון (כמו בוורד): "1." או "•" ; Enter ממשיך את הרשימה, Enter בשורה ריקה מסיים ── */
+function listToggle(id, kind) {
+    const ta = document.getElementById(id); if (!ta) return; ta.focus();
+    const v = ta.value, p = ta.selectionStart, ls = v.lastIndexOf('\n', p - 1) + 1;
+    const le = v.indexOf('\n', p) < 0 ? v.length : v.indexOf('\n', p), line = v.slice(ls, le);
+    const m = line.match(/^(\d+\.\s|•\s)/), had = m ? m[0] : '';
+    let pre = '';
+    if (!(kind === 'num' ? /^\d+\.\s/.test(had) : had === '• ')) {
+        if (kind === 'blt') pre = '• ';
+        else { const prev = v.slice(0, ls).replace(/\n$/, ''); const pl = prev.slice(prev.lastIndexOf('\n') + 1).match(/^(\d+)\.\s/); pre = (pl ? +pl[1] + 1 : 1) + '. '; }
+    }
+    ta.value = v.slice(0, ls) + pre + line.slice(had.length) + v.slice(le);
+    const np = Math.max(ls, p - had.length + pre.length); ta.setSelectionRange(np, np);
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+function listKeys(ta, autoStart) {
+    if (!ta) return;
+    if (autoStart) {
+        ta.addEventListener('focus', () => { if (!ta.value.trim()) { ta.value = '1. '; ta.setSelectionRange(3, 3); } });
+        ta.addEventListener('blur', () => { if (/^\s*1\.\s*$/.test(ta.value)) ta.value = ''; });
+    }
     ta.addEventListener('keydown', e => {
         if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.altKey) return;
         const pos = ta.selectionStart, before = ta.value.slice(0, pos), after = ta.value.slice(ta.selectionEnd);
         const lineStart = before.lastIndexOf('\n') + 1, line = before.slice(lineStart);
-        const m = line.match(/^(\d+)\.\s*(.*)$/);
-        if (!m) return;                                    // שורה בלי מספר – Enter רגיל
+        const m = line.match(/^(?:(\d+)\.|(•))\s*(.*)$/);
+        if (!m) return;                                    // שורה בלי מספר/בולט – Enter רגיל (שורה חדשה)
         e.preventDefault(); e.stopPropagation();
-        if (!m[2].trim() && !after.trim()) {               // Enter בשורה ריקה – מוחק את המספר (כמו בוורד)
-            ta.value = before.slice(0, lineStart) + after; ta.setSelectionRange(lineStart, lineStart); return;
+        const restOfLine = after.slice(0, after.indexOf('\n') < 0 ? after.length : after.indexOf('\n'));
+        if (!m[3].trim() && !restOfLine.trim()) {          // Enter בשורה ריקה – מסיים את הרשימה
+            ta.value = before.slice(0, lineStart) + after; ta.setSelectionRange(lineStart, lineStart);
+        } else {
+            const ins = '\n' + (m[2] ? '• ' : (+m[1] + 1) + '. ');
+            ta.value = before + ins + after;
+            const p = pos + ins.length; ta.setSelectionRange(p, p);
         }
-        const ins = '\n' + (+m[1] + 1) + '. ';
-        ta.value = before + ins + after;
-        const p = pos + ins.length; ta.setSelectionRange(p, p);
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
     });
-})();
+}
+listKeys(document.getElementById('hv-notes'), true);   // כמו קודם: מתחיל ב-"1." אוטומטית
+listKeys(document.getElementById('f-desc'), false);
 function hvNewForm() {
     if (!confirm('לאפס את טופס המסירה ולהתחיל מחדש?')) return;
     hvLoad({ 'hv-to': 'גל - מנהל משרד טכני', 'hv-from': 'גיא בארי - מנהל מכירות ופרויקטים' });

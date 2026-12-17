@@ -19,6 +19,7 @@ header.top h1{font-size:18px;margin:0;font-weight:700}
 .tabs button{border:1px solid var(--line);background:#fff;padding:7px 14px;border-radius:8px;font:inherit;cursor:pointer}
 .tabs button.on{background:var(--red);color:#fff;border-color:var(--red)}
 main{max-width:980px;margin:0 auto;padding:16px}
+.btn.tb{font-size:12.5px;padding:6px 9px}
 .view{display:none}.view.on{display:block}
 .card{background:var(--card);border:0;border-radius:10px;margin-bottom:16px;box-shadow:0 3px 16px rgba(0,0,0,.1)}
 .card>h2{margin:12px 12px 0;padding:7px 12px;font-size:16px;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;background:#bc2129;color:#fff;border-radius:6px;font-weight:700}
@@ -726,7 +727,7 @@ function renderTrk(){
  const list=DB.meetings.filter(m=>stOf(m)!=='cancelled').concat(DB.meetings.filter(m=>stOf(m)==='cancelled')); // cancelled always at the bottom
  b.innerHTML=list.length?list.map(m=>{const e=m.editions[m.editions.length-1];const w=e.rows.filter(r=>r.w).length;const st=stOf(m);const c=st==='cancelled';const S=STATUS[st];
   const sel=`<select onchange="setStatus('${m.id}',this.value)" style="width:auto;padding:4px 8px;font-weight:600;background:${S.bg};color:${S.c};border-color:${S.bg}">`+Object.keys(STATUS).map(k=>`<option value="${k}" ${k===st?'selected':''}>${STATUS[k].t}</option>`).join('')+`</select>`;
-  return `<tr style="${c?'opacity:.6;background:#f6f6f6':''}"><td><b style="${c?'text-decoration:line-through':''}">${esc(m.project)}</b></td><td>${esc(m.client)}</td><td>${fmtD(m.mdate)}</td><td>${m.editions.length}${m.editions.length>1?' (עודכן '+fmtD(e.date)+')':''}</td><td>${w&&!c?`<span class="pill y">${w}</span>`:'—'}</td><td>${sel}</td><td style="white-space:nowrap">${c?'':`<button class="btn sec" onclick="openUpd('${m.id}')">עדכון</button> <button class="btn sec" onclick="handoverFromTrk('${m.id}')" title="צור מסירה לתכנון מהגרסה האחרונה">📐 מסירה</button> `}<button class="btn sec" style="color:#bc2129;border-color:#e3cfcf" title="מחק סיכום" onclick="delMeeting('${m.id}')">🗑 מחק</button></td></tr>`}).join(''):'<tr><td colspan="7" class="note">עדיין אין סיכומים שמורים.</td></tr>';
+  return `<tr style="${c?'opacity:.6;background:#f6f6f6':''}"><td><b style="${c?'text-decoration:line-through':''}">${esc(m.project)}</b></td><td>${esc(m.client)}</td><td>${fmtD(m.mdate)}</td><td>${m.editions.length}${m.editions.length>1?' (עודכן '+fmtD(e.date)+')':''}</td><td>${w&&!c?`<span class="pill y">${w}</span>`:'—'}</td><td>${sel}</td><td style="white-space:nowrap">${c?'':`<button class="btn sec tb" onclick="openUpd('${m.id}')" title="פותח את סיכום הישיבה לעריכה (נשמר כמהדורה חדשה)">✏️ עדכון טופס הישיבה</button> <button class="btn sec tb" onclick="handoverFromTrk('${m.id}')" title="ממלא את טופס מסירה לתכנון מהגרסה האחרונה של הישיבה">📐 מסירה לתכנון</button> `}<button class="btn sec tb" style="color:#bc2129;border-color:#e3cfcf" title="מחק סיכום" onclick="delMeeting('${m.id}')">🗑 מחק</button></td></tr>`}).join(''):'<tr><td colspan="7" class="note">עדיין אין סיכומים שמורים.</td></tr>';
 }
 function setStatus(id,v){const m=DB.meetings.find(x=>x.id===id);if(!m)return;m.status=v;delete m.cancelled;persist();renderTrk();toast('הסטטוס עודכן: '+STATUS[v].t)}
 function delMeeting(id){const m=DB.meetings.find(x=>x.id===id);if(!m)return;

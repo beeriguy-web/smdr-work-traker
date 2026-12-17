@@ -18,6 +18,9 @@ document.addEventListener('DOMContentLoaded',()=>{const l=document.createElement
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
+/* סרגל גלילה של העמוד תמיד בצד ימין (אחידות בין הטפסים); התוכן נשאר מימין לשמאל */
+html,body{direction:ltr}body>*{direction:rtl}
+
 :root{
   --bg:#f4f6fa;--white:#fff;--border:#dde2ec;--border-light:#eef1f7;
   --text:#1a1f36;--text-mid:#4a5568;--text-dim:#8896b3;

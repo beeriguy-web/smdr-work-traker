@@ -489,7 +489,7 @@ function frTog(x){const a=A('frames');a.fr=a.fr||{};x in a.fr?delete a.fr[x]:a.f
 function frPos(i,p){const a=A('frames');const x=Object.keys(a.fr)[i];a.fr[x]=a.fr[x]===p?'':p;after('frames')}
 function setsUI(a){
  const sets=a.sets||[];
- let h=`<div class="mini" style="margin-top:8px"><span class="l">כמות סטים:</span>`+[1,2,3,4].map(n=>`<button class="${sets.length===n?'on':''}" onclick="setCount(${n})">${n}</button>`).join('')+`<input style="max-width:220px" placeholder="הערה (לדוגמה: סט 1 בכל מגרש)" value="${esc(a.v||'')}" oninput="A('sets').v=this.value;soft('sets')"></div>`;
+ let h=`<div class="mini" style="margin-top:8px"><span class="l">כמות סטים:</span>`+[1,2,3,4,5].map(n=>`<button class="${sets.length===n?'on':''}" onclick="setCount(${n})">${n}</button>`).join('')+`<input style="max-width:220px" placeholder="הערה (לדוגמה: סט 1 בכל מגרש)" value="${esc(a.v||'')}" oninput="A('sets').v=this.value;soft('sets')"></div>`;
  sets.forEach((s,i)=>{
   h+=`<div class="sub"><h4>סט ${ORDN[i]}</h4>
   <div class="mini"><span class="l">מספר בפריוריטי:</span><b style="font-size:13px">PR</b><input dir="ltr" inputmode="numeric" maxlength="5" style="max-width:90px" placeholder="26-69" value="${esc((s.pr||'').replace(/^PR/,''))}" oninput="setPr(${i},this)"><span class="note">לא חובה</span></div>

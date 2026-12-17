@@ -241,7 +241,7 @@ const Q = {
  contacts:{s:'_',t:'מי אנשי קשר לתכתובות של הפרויקט?',k:'contacts'},
  arch:{s:'_',t:'מי האדריכל\\ית של הפרויקט?',k:'arch'},
  dwg:{s:'plans',t:'האם התקבלו תכניות לביצוע בפורמט DWG, של הפרויקט נכון להיום?',o:['התקבלו תכניות לביצוע','התקבלו תכניות ראשוניות','התקבלו תכניות לא מעודכנות','טרם התקבלו תכניות']},
- upd:{s:'plans',t:'האם יש עדכון לתכניות הפרויקט נכון להיום?\nלדאוג מול האדריכלים שכל קירות האבן בין הקומות באותו מישור ושאין קפיצות לא מתוכננות בין הקומות.',o:['אין עדכון','חובה לקבל תכניות מעודכנות סופיות לתכנון','במידה ויהיה עדכון - להעביר לפני תחילת התכנון']},
+ upd:{s:'plans',t:'האם יש עדכון לתכניות הפרויקט נכון להיום?\nלדאוג מול האדריכלים שכל קירות האבן בין הקומות באותו מישור ושאין קפיצות לא מתוכננות בין הקומות.',o:['אין עדכון','חובה לקבל תכניות מעודכנות סופיות לתכנון','במידה ויהיה עדכון - להעביר לפני תחילת התכנון'],due:[1,2]},
  delivUpd:{s:'sets',t:'מה תאריך האספקה המעודכן?',o:['כמפורט בסעיפים הבאים'],date:1},
  sets:{s:'sets',t:'כמות סטים, מועדי אספקה והרכב התבניות',k:'sets'},
  startFloor:{s:'sets',t:'מה קומת תחילת שיבוץ תבניות?',o:['קרקע','קומה ראשונה','אחר']},
@@ -345,6 +345,8 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.datase
 /* ---------------------------------------------------------------- answers */
 function A(id){return F.ans[id]||(F.ans[id]={v:'',st:''})} // st: ''|'wait'|'na'
 function qList(){return ORD[F.tmpl].concat(F.extra.filter(x=>!ORD[F.tmpl].includes(x)))}
+// אפשרות שאחריה אפשר לכתוב "עד תאריך" (q.due = אינדקסים ב-q.o), אם היא מופיעה בתשובה
+function dueOpt(id){const q=Q[id],v=A(id).v||'';return (q.due||[]).map(i=>q.o[i]).find(o=>v.includes(o))||''}
 function answerText(id){
  const a=A(id),q=Q[id];
  if(q.k==='contacts'){const c=F.contacts.map(x=>x.n+(x.r?' - '+x.r:'')).join('\n');return [c,a.v].filter(Boolean).join('\n')}
@@ -353,6 +355,7 @@ function answerText(id){
  if(q.k==='frames'){const fr=a.fr||{};const p=Object.keys(fr).map(k=>k+(fr[k]?' - '+fr[k]:''));if(a.v)p.push(a.v);return p.join('\n')}
  if(q.k==='sets')return '';
  let t=a.v||'';if(q.date&&a.d)t=[fmtD(a.d),t].filter(Boolean).join(' - ');
+ if(q.due&&a.due){const o=dueOpt(id);if(o)t=t.replace(o,o+' עד '+fmtD(a.due))}
  if(q.fields){const fv=a.f||{};q.fields.forEach(([k,l,u])=>{if(fv[k])t+=(t?'\n':'')+`${l}: ${fv[k]} ${u}`})}
  if(q.dims&&a.dm&&(a.dm.h||a.dm.w||a.dm.d))t+=`\nגובה ${a.dm.h||'-'} / רוחב ${a.dm.w||'-'} / עומק ${a.dm.d||'-'} ס"מ`;
  return t;
@@ -461,6 +464,7 @@ function fillQ(d,id){
  if(q.o&&!q.k){
   h+=`<div class="opts">`+q.o.map(o=>`<button class="${(a.v||'').split(' / ').includes(o)?'on':''}" onclick="pickOpt('${id}',this)">${esc(o)}</button>`).join('')+`</div>`;
  }
+ if(q.due&&dueOpt(id))h+=`<div class="mini"><span class="l">עד תאריך:</span><input type="date" style="max-width:180px" value="${a.due||''}" onchange="A('${id}').due=this.value;after('${id}')"><span class="note">לא חובה</span></div>`;
  if(q.date)h+=`<div class="mini"><span class="l">תאריך:</span><input type="date" style="max-width:180px" value="${a.d||''}" onchange="A('${id}').d=this.value;after('${id}')"></div>`;
  if(q.fields){const fv=a.f||{};h+=`<div class="mini extra">`+q.fields.map(([k,l,u])=>`<span class="l" style="min-width:auto">${l}:</span><input style="width:90px" value="${esc(fv[k]||'')}" oninput="(A('${id}').f=A('${id}').f||{}).${k}=this.value;soft('${id}')"><span class="note">${u}</span>`).join('&nbsp;&nbsp;')+`</div>`}
  if(q.k!=='sets'&&q.k!=='height')h+=`<div class="ans" style="margin-top:6px"><textarea rows="${taRows(a.v)}" placeholder="${q.k?'הערה נוספת (אופציונלי)':'תשובה / טקסט חופשי'}" oninput="A('${id}').v=this.value;grow(this);soft('${id}')">${esc(a.v)}</textarea><button type="button" class="blt" tabindex="-1" title="בולט (Alt+Enter = שורה חדשה)" onmousedown="event.preventDefault()" onclick="bulletLine(this.previousElementSibling)">•</button></div>`;

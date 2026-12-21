@@ -55,6 +55,8 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#bc2129;box-sh
 .fixc{border:1px solid #e3cfcf;background:#fff;color:#7a1218;border-radius:16px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;text-align:right;line-height:1.35}
 .fixc.on{background:var(--red);border-color:var(--red);color:#fff}
 .fixsave{border:1px dashed #c9a227;background:#fffbea;color:#7a5b00;border-radius:16px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
+.thw{width:110px;display:flex;flex-direction:column;gap:4px;align-items:center}.ph .thw .th{width:110px;height:110px}
+.capin{width:110px;box-sizing:border-box;font:inherit;font-size:12px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:#fff}
 .ph .th{position:relative;width:84px;height:84px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
 .ph .th img{width:100%;height:100%;object-fit:cover;display:block}
 .ph .th button{position:absolute;top:2px;left:2px;border:0;background:rgba(0,0,0,.6);color:#fff;border-radius:50%;width:24px;height:24px;cursor:pointer;font-size:12px}
@@ -126,11 +128,13 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#bc2129;box-sh
 .paper tr.okd td.f{color:#333;font-weight:400}
 .paper tr.pics td{border-top:0;padding-top:0}
 .paper .pp{display:flex;flex-direction:column;gap:8px}
-.paper .ppr{display:flex;gap:8px;align-items:flex-start;direction:rtl}
-.paper .pp img{display:block;flex:none;width:calc((100% - 16px) / 3);height:auto;aspect-ratio:4/3;object-fit:fill;border-radius:5px;border:1px solid #ddd;box-sizing:border-box}
-/* 2026-12-21 (user's choice, option 1): rows of up to 3 photos; each photo gets a frame in its own shape (no gray, no crop),
-   the row fills the width but is never taller than ~5.5 cm on the A4 page (layPP / PP_CAP). A long card may break
-   between photo rows in the PDF, never through a photo. */
+.paper .ppr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;direction:rtl}
+.paper .pc{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+.paper .pp img{display:block;max-width:100%;height:auto;object-fit:fill;border-radius:5px;border:1px solid #ddd;box-sizing:border-box}
+.paper .cap{font-size:12.5px;font-weight:600;color:#b0141d;text-align:center;margin-top:3px;line-height:1.3;max-width:100%;overflow-wrap:anywhere}
+/* 2026-12-21 (user's choice): a fixed grid of 3 equal cells per row (~5.6×7 cm on the A4 PDF); every photo whole, centered in
+   its cell on white (no gray, no crop); an optional short caption per photo under it (F.it[id].cap[i]). In the PDF a card
+   may break between photo rows (never through a photo); general notes, the closing sentence and the signature stay together. */
 .paper .oklist{columns:2;column-gap:24px;font-size:12.5px;margin:0;padding:8px 22px 8px 12px;border:1px solid #d7ecdf;border-radius:8px;background:#f7fcf9}
 .paper .oklist li{margin:2px 0;break-inside:avoid}
 .paper .gen{white-space:pre-line;font-size:13.5px;border:1px solid #ead6d6;border-radius:8px;padding:10px 12px}
@@ -558,7 +562,7 @@ function itemHTML(x,removable){
 function stBtn(id,k,t){return `<button class="${k} ${I(id).st===k?'on':''}" onclick="setSt('${id}','${k}')">${t}</button>`}
 function detHTML(id,a,ph){
  return `<textarea rows="${a.st==='ok'?1:2}" placeholder="${ph}" oninput="I('${id}').note=this.value;persist();updFixes('${id}')">${esc(a.note)}</textarea>${fixHTML(id,a)}
-  <div class="ph">${a.ph.map((p,i)=>`<div class="th"><img src="${p}" onclick="viewPh('${id}',${i})"><button onclick="rmPh('${id}',${i})">✕</button></div>`).join('')}
+  <div class="ph">${a.ph.map((p,i)=>`<div class="thw"><div class="th"><img src="${p}" onclick="viewPh('${id}',${i})"><button onclick="rmPh('${id}',${i})">✕</button></div><input class="capin" maxlength="40" placeholder="הערה לתמונה" value="${esc((a.cap||[])[i]||'')}" oninput="setCap('${id}',${i},this.value)"></div>`).join('')}
    <button class="phbtn" onclick="pickPh('${id}','camera')"><b>📷</b>צלם</button><button class="phbtn" onclick="pickPh('${id}','picker')"><b>🖼️</b>מהגלריה</button></div>`;
 }
 function renderSections(){
@@ -624,7 +628,8 @@ function shrink(file,max=1400,q=.72){return new Promise((ok,no)=>{
   c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',q))};
  img.onerror=()=>{URL.revokeObjectURL(url);no()};img.src=url})}
-function rmPh(id,i){I(id).ph.splice(i,1);refreshIt(id);persist()}
+function rmPh(id,i){const a=I(id);a.ph.splice(i,1);if(a.cap)a.cap.splice(i,1);refreshIt(id);persist()}
+function setCap(id,i,v){const a=I(id);a.cap=a.cap||[];while(a.cap.length<a.ph.length)a.cap.push('');a.cap[i]=v;persist()}
 function viewPh(id,i){const b=document.getElementById('mdlBox');b.innerHTML=`<img src="${I(id).ph[i]}" style="width:100%;border-radius:8px"><div style="margin-top:10px"><button class="btn sec" onclick="closeM()">סגור</button></div>`;document.getElementById('mdl').classList.add('on')}
 
 /* ---------------------------------------------------------------- bank / free items */
@@ -656,7 +661,7 @@ function resetForm(){ask('לפתוח טופס חדש? הטופס הנוכחי י
 function label(id){const x=BY[id];if(x)return{g:x.g,t:x.t,ref:!x.r?'':(x.sec==='N'||x.r.startsWith('קטלוג'))?x.r:DOC[x.sec]+' '+x.r,sec:x.sec==='N'?'N':x.sec};const f=F.free.find(f=>f.id===id);return{g:f.topic,t:f.title||'(ללא כותרת)',ref:'',sec:'N'}}
 function rows(){
  const out={bad:[],ok:[],okDoc:[]};   // okDoc = OK items that have a photo or a note (shown with their photos)
- allIds().forEach(id=>{const a=I(id);if(!a.st)return;const r={id,...label(id),note:a.note,ph:a.ph,st:a.st};
+ allIds().forEach(id=>{const a=I(id);if(!a.st)return;const r={id,...label(id),note:a.note,ph:a.ph,cap:a.cap||[],st:a.st};
   if(a.st==='bad')out.bad.push(r);else if((a.ph&&a.ph.length)||(a.note||'').trim())out.okDoc.push(r);else out.ok.push(r)});
  let n=0;out.bad.forEach(r=>r.n=++n);out.okDoc.forEach(r=>r.n=++n);return out;
 }
@@ -664,7 +669,7 @@ function findingRows(list,cls,mark){ // one card per finding, every line full wi
  const lbl=cls==='bad'?'מה לתקן':'הערה';
  return list.map(r=>`<div class="fc ${cls}"><div class="fh"><span class="fn">${r.n}</span><span class="fg">${esc(r.g)}</span><span class="fs ${'s'+cls}">${mark}</span></div>
   <div class="fx">${esc(r.t)}</div>${(r.note||'').trim()?`<div class="ff"><b>${lbl}:</b> ${esc(r.note)}</div>`:''}${r.ref?`<div class="fr">סעיף בהוראות: ${esc(r.ref)}</div>`:''}
-  ${r.ph.length?`<div class="pp">${ppRows(r.ph)}</div>`:''}</div>`).join('');
+  ${r.ph.length?`<div class="pp">${ppRows(r.ph,r.cap)}</div>`:''}</div>`).join('');
 }
 function renderSummary(){
  const R=rows();{const p=document.getElementById('paper');p.style.width='';p.style.maxWidth=''}
@@ -724,14 +729,14 @@ function fitImg(src,w,h,k){return new Promise(ok=>{const im=new Image();im.onloa
  const r=Math.min(c.width/im.naturalWidth,c.height/im.naturalHeight),dw=im.naturalWidth*r,dh=im.naturalHeight*r;
  g.drawImage(im,(c.width-dw)/2,(c.height-dh)/2,dw,dh);ok(c.toDataURL('image/jpeg',.9))};im.onerror=()=>ok(src);im.src=src})}
 function tallImg(im){layPP(im.closest('.pp'))} // kept for old markup; the layout is done by layPP
-/* photos in the report: rows of 3, every photo in its own proportions, row height = full width or the cap, whichever is lower */
-const PP_N=3,PP_GAP=8,PP_CAP=227/715; // cap = 227px on the 715px-wide card of the 800px PDF page ≈ 5.5 cm
-function ppRows(ph){let h='';for(let i=0;i<ph.length;i+=PP_N)h+=`<div class="ppr">${ph.slice(i,i+PP_N).map(p=>`<img src="${p}" onload="layPP(this.closest('.pp'))">`).join('')}</div>`;return h}
+/* photos in the report: fixed grid, 3 equal cells per row; each photo whole and centered in its cell, caption under it */
+const PP_N=3,PP_GAP=8,PP_CELL=1.25; // cell height = 1.25 × cell width
+function ppRows(ph,cap){cap=cap||[];let h='';for(let i=0;i<ph.length;i+=PP_N)h+=`<div class="ppr">${ph.slice(i,i+PP_N).map((p,k)=>`<div class="pc"><img src="${p}" onload="layPP(this.closest('.pp'))">${String(cap[i+k]||'').trim()?`<div class="cap">${esc(cap[i+k])}</div>`:''}</div>`).join('')}</div>`;return h}
 function layPP(pp){if(!pp)return;const W=pp.clientWidth;if(!W)return;
- pp.querySelectorAll('.ppr').forEach(row=>{const ims=[...row.querySelectorAll('img')];
-  const a=ims.map(im=>im.naturalWidth&&im.naturalHeight?im.naturalWidth/im.naturalHeight:4/3);
-  const h=Math.min(W*PP_CAP,(W-PP_GAP*(ims.length-1))/a.reduce((x,y)=>x+y,0));
-  ims.forEach((im,i)=>{im.style.width=Math.floor(a[i]*h)+'px';im.style.height=Math.floor(h)+'px';im.style.aspectRatio='auto'})})}
+ const cw=Math.floor((W-PP_GAP*(PP_N-1))/PP_N),ch=Math.floor(cw*PP_CELL);
+ pp.querySelectorAll('.ppr').forEach(row=>{const hasCap=!!row.querySelector('.cap');row.style.gridTemplateColumns=`repeat(${PP_N},${cw}px)`;row.style.gridAutoRows=(ch+(hasCap?22:0))+'px';
+  row.querySelectorAll('img').forEach(im=>{const a=im.naturalWidth&&im.naturalHeight?im.naturalWidth/im.naturalHeight:3/4;
+   let w=cw,h=cw/a;if(h>ch){h=ch;w=ch*a}im.style.width=Math.floor(w)+'px';im.style.height=Math.floor(h)+'px'})})}
 function layAll(root){(root||document).querySelectorAll('.paper .pp').forEach(layPP)}
 window.addEventListener('resize',()=>{clearTimeout(window._layT);window._layT=setTimeout(()=>layAll(),150)});
 async function buildPdf(){ // -> File
@@ -749,8 +754,11 @@ async function buildPdf(){ // -> File
  const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
  const pw=210,ph=297,mg=8;const imgW=pw-2*mg;const pxPerMm=cv.width/imgW;const pageH=(ph-2*mg)*pxPerMm;
  const top=el.getBoundingClientRect().top;
- const brk=[...el.querySelectorAll('tr,.fc,.title,.info,.kpi,li,.gen,.lh,.oklist,.wrap,.sign,.copies,p')].map(r=>(r.getBoundingClientRect().bottom-top)*scale);
- const brk2=[...el.querySelectorAll('.fc .ppr,.fc .fx,.fc .ff')].map(r=>(r.getBoundingClientRect().top-top-4)*scale); // inside a card taller than a page: break before a photo row
+ // a page may end after a card, a row, a list line… or before a photo row of a card (not its first row); general notes, the closing
+ // sentence and the signature are one block (no break between them)
+ const brk=[...el.querySelectorAll('tr,.fc,.title,.info,.kpi,li,.lh,.oklist,.wrap')].map(r=>(r.getBoundingClientRect().bottom-top)*scale)
+  .concat([...el.querySelectorAll('.fc .ppr:not(:first-child)')].map(r=>(r.getBoundingClientRect().top-top-4)*scale)).sort((a,b)=>a-b);
+ const brk2=[...el.querySelectorAll('.fc .fx,.fc .ff')].map(r=>(r.getBoundingClientRect().top-top-4)*scale); // a card taller than a page
  el.style.width=oldW;el.style.maxWidth=oldMW;layAll(el);
  const lgW=110,lgH=lgW*82/576,lgTop=6,off=lgTop+lgH+4;
  let y=0,first=true;

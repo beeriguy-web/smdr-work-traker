@@ -130,3 +130,7 @@ The toolbar has oval view tabs (`showView(name)`): `wo` = the original work-orde
 ## Draft import – ייבוא טיוטה (added 2026-11-27)
 
 - siyur.html's tracker view has "📥 ייבוא טיוטה מקלוד" (`importDraft`): picks a `.json` file `{smdr_siyur_draft:1, state:{…F…}}` (photos as data URLs inside `it[id].ph`) and loads it into the form as a new draft (`id:null`, status draft; asks before replacing a form that has content). Used when Claude prepares a site-visit report from photos the user sends in chat: Claude fills the state, sends the .json file, the user imports it on his phone/PC, edits and produces the report from the app (so it also lands in מעקב סיורים).
+
+## Work tracker – status "בוטלה" (added 2026-12-21)
+
+- avodot.html statuses: `open` (לא הועברה לייצור) / `done` (הועברה לייצור) / `cancelled` (בוטלה). Cancel only through the ✏️ edit form (`f-status`); the row's status button still toggles open↔done, and on a cancelled row it opens the edit form. Changing the status in the edit form sets `closedDate` to today (cleared when back to open); the column is "תאריך סגירה/ביטול" (Excel too). Cancelled rows: grey + struck-through text, sorted last, no "ימים", not counted in "לא הועברה" / "מעל 14 יום"; KPI box + mobile chip "בוטלה", filter "בוטלה". Sheet view column "סטטוס" shows "בוטלה" (cloud.js `Cloud.WORK.cols`; the Sheet header "נסגר" was set once and stays).

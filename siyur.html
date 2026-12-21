@@ -125,9 +125,12 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#bc2129;box-sh
 .paper tr.good td.f{color:#16559f}
 .paper tr.okd td.f{color:#333;font-weight:400}
 .paper tr.pics td{border-top:0;padding-top:0}
-.paper .pp{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
-.paper .pp img{width:calc((100% - 16px) / 3);height:auto;aspect-ratio:4/3;object-fit:contain;background:#f3f3f3;border-radius:5px;border:1px solid #ddd}
-.paper .pp img.tall{aspect-ratio:3/4} /* תמונה אנכית מהטלפון – מסגרת אנכית, כך שהיא ממלאת אותה (2026-12-17) */ /* whole photo, 3 per row (~6.3×4.8 cm) */
+.paper .pp{display:flex;flex-direction:column;gap:8px}
+.paper .ppr{display:flex;gap:8px;align-items:flex-start;direction:rtl}
+.paper .pp img{display:block;flex:none;width:calc((100% - 16px) / 3);height:auto;aspect-ratio:4/3;object-fit:fill;border-radius:5px;border:1px solid #ddd;box-sizing:border-box}
+/* 2026-12-21 (user's choice, option 1): rows of up to 3 photos; each photo gets a frame in its own shape (no gray, no crop),
+   the row fills the width but is never taller than ~5.5 cm on the A4 page (layPP / PP_CAP). A long card may break
+   between photo rows in the PDF, never through a photo. */
 .paper .oklist{columns:2;column-gap:24px;font-size:12.5px;margin:0;padding:8px 22px 8px 12px;border:1px solid #d7ecdf;border-radius:8px;background:#f7fcf9}
 .paper .oklist li{margin:2px 0;break-inside:avoid}
 .paper .gen{white-space:pre-line;font-size:13.5px;border:1px solid #ead6d6;border-radius:8px;padding:10px 12px}
@@ -661,7 +664,7 @@ function findingRows(list,cls,mark){ // one card per finding, every line full wi
  const lbl=cls==='bad'?'מה לתקן':'הערה';
  return list.map(r=>`<div class="fc ${cls}"><div class="fh"><span class="fn">${r.n}</span><span class="fg">${esc(r.g)}</span><span class="fs ${'s'+cls}">${mark}</span></div>
   <div class="fx">${esc(r.t)}</div>${(r.note||'').trim()?`<div class="ff"><b>${lbl}:</b> ${esc(r.note)}</div>`:''}${r.ref?`<div class="fr">סעיף בהוראות: ${esc(r.ref)}</div>`:''}
-  ${r.ph.length?`<div class="pp">${r.ph.map(p=>`<img src="${p}" onload="tallImg(this)">`).join('')}</div>`:''}</div>`).join('');
+  ${r.ph.length?`<div class="pp">${ppRows(r.ph)}</div>`:''}</div>`).join('');
 }
 function renderSummary(){
  const R=rows();{const p=document.getElementById('paper');p.style.width='';p.style.maxWidth=''}
@@ -681,7 +684,7 @@ function renderSummary(){
  const ccN=(F.cc||[]).filter(c=>c.n.trim());
  if(ccN.length)h+=`<div class="copies"><b>העתק לידיעה:</b> ${ccN.map(c=>esc(c.n)+(c.r?' – '+esc(c.r):'')).join(', ')}</div>`;
  h+=`<div class="ft"><span>${fmtD(today())}</span><span>דוח סיור באתר – ${esc(F.project)}</span></div>`;
- document.getElementById('paper').innerHTML=h;
+ document.getElementById('paper').innerHTML=h;requestAnimationFrame(()=>layAll());
  const none=!R.bad.length&&!R.okDoc.length&&!R.ok.length;
  document.getElementById('sumNote').textContent=none?'⚠️ עדיין לא סומן אף סעיף בטופס.':'';
  const M=mailText(R);window._mail=M;
@@ -717,10 +720,20 @@ function sendMail(){const m=prepareMail();openMailWithBody(`mailto:${m.to}?cc=${
    into an image with exactly the box's proportions (whole photo, light margins), so nothing is stretched or cut. */
 function fitImg(src,w,h,k){return new Promise(ok=>{const im=new Image();im.onload=()=>{
  const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');
- g.fillStyle='#f3f3f3';g.fillRect(0,0,c.width,c.height);
+ g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
  const r=Math.min(c.width/im.naturalWidth,c.height/im.naturalHeight),dw=im.naturalWidth*r,dh=im.naturalHeight*r;
  g.drawImage(im,(c.width-dw)/2,(c.height-dh)/2,dw,dh);ok(c.toDataURL('image/jpeg',.9))};im.onerror=()=>ok(src);im.src=src})}
-function tallImg(im){if(im.naturalHeight>im.naturalWidth*1.05)im.classList.add('tall')}
+function tallImg(im){layPP(im.closest('.pp'))} // kept for old markup; the layout is done by layPP
+/* photos in the report: rows of 3, every photo in its own proportions, row height = full width or the cap, whichever is lower */
+const PP_N=3,PP_GAP=8,PP_CAP=227/715; // cap = 227px on the 715px-wide card of the 800px PDF page ≈ 5.5 cm
+function ppRows(ph){let h='';for(let i=0;i<ph.length;i+=PP_N)h+=`<div class="ppr">${ph.slice(i,i+PP_N).map(p=>`<img src="${p}" onload="layPP(this.closest('.pp'))">`).join('')}</div>`;return h}
+function layPP(pp){if(!pp)return;const W=pp.clientWidth;if(!W)return;
+ pp.querySelectorAll('.ppr').forEach(row=>{const ims=[...row.querySelectorAll('img')];
+  const a=ims.map(im=>im.naturalWidth&&im.naturalHeight?im.naturalWidth/im.naturalHeight:4/3);
+  const h=Math.min(W*PP_CAP,(W-PP_GAP*(ims.length-1))/a.reduce((x,y)=>x+y,0));
+  ims.forEach((im,i)=>{im.style.width=Math.floor(a[i]*h)+'px';im.style.height=Math.floor(h)+'px';im.style.aspectRatio='auto'})})}
+function layAll(root){(root||document).querySelectorAll('.paper .pp').forEach(layPP)}
+window.addEventListener('resize',()=>{clearTimeout(window._layT);window._layT=setTimeout(()=>layAll(),150)});
 async function buildPdf(){ // -> File
  commitPendingContacts(true);
  renderSummary();
@@ -728,7 +741,7 @@ async function buildPdf(){ // -> File
  const oldW=el.style.width,oldMW=el.style.maxWidth;el.style.width='800px';el.style.maxWidth='800px'; // same page layout on every device
  const scale=window.innerWidth<700?2:2.5;
  const imgs=[...el.querySelectorAll('.pp img')];
- await Promise.all(imgs.map(im=>(im.decode?im.decode():Promise.resolve()).catch(()=>{})));imgs.forEach(tallImg);
+ await Promise.all(imgs.map(im=>(im.decode?im.decode():Promise.resolve()).catch(()=>{})));layAll(el);
  for(const im of imgs){const w=im.clientWidth,h=im.clientHeight;if(w&&h){im.dataset.orig=im.src;im.src=await fitImg(im.src,w,h,scale*1.2);im.style.objectFit='fill'}}
  if(imgs.length)await new Promise(r=>setTimeout(r,60));
  const cv=await html2canvas(el,{scale,backgroundColor:'#fff',windowWidth:900});
@@ -737,12 +750,13 @@ async function buildPdf(){ // -> File
  const pw=210,ph=297,mg=8;const imgW=pw-2*mg;const pxPerMm=cv.width/imgW;const pageH=(ph-2*mg)*pxPerMm;
  const top=el.getBoundingClientRect().top;
  const brk=[...el.querySelectorAll('tr,.fc,.title,.info,.kpi,li,.gen,.lh,.oklist,.wrap,.sign,.copies,p')].map(r=>(r.getBoundingClientRect().bottom-top)*scale);
- el.style.width=oldW;el.style.maxWidth=oldMW;
+ const brk2=[...el.querySelectorAll('.fc .ppr,.fc .fx,.fc .ff')].map(r=>(r.getBoundingClientRect().top-top-4)*scale); // inside a card taller than a page: break before a photo row
+ el.style.width=oldW;el.style.maxWidth=oldMW;layAll(el);
  const lgW=110,lgH=lgW*82/576,lgTop=6,off=lgTop+lgH+4;
  let y=0,first=true;
  while(y<cv.height-2){
   const avail=first?pageH:(ph-mg-off)*pxPerMm;let end=Math.min(y+avail,cv.height);
-  if(end<cv.height){const ok=brk.filter(b=>b>y+50&&b<=end);if(ok.length)end=Math.max(...ok)}
+  if(end<cv.height){const ok=brk.filter(b=>b>y+50&&b<=end);if(ok.length)end=Math.max(...ok);else{const ok2=brk2.filter(b=>b>y+50&&b<=end);if(ok2.length)end=Math.max(...ok2)}}
   const part=document.createElement('canvas');part.width=cv.width;part.height=end-y;
   part.getContext('2d').drawImage(cv,0,y,cv.width,end-y,0,0,cv.width,end-y);
   let ty=mg;if(!first){pdf.addPage();pdf.addImage(LOGO,'PNG',(pw-lgW)/2,lgTop,lgW,lgH);ty=off}

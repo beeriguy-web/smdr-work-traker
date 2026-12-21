@@ -134,3 +134,7 @@ The toolbar has oval view tabs (`showView(name)`): `wo` = the original work-orde
 ## Work tracker – status "בוטלה" (added 2026-12-21)
 
 - avodot.html statuses: `open` (לא הועברה לייצור) / `done` (הועברה לייצור) / `cancelled` (בוטלה). Cancel only through the ✏️ edit form (`f-status`); the row's status button still toggles open↔done, and on a cancelled row it opens the edit form. Changing the status in the edit form sets `closedDate` to today (cleared when back to open); the column is "תאריך סגירה/ביטול" (Excel too). Order on screen (2026-12-21): open jobs oldest→newest, then done jobs newest delivery date first (undated last), cancelled last oldest→newest (the Excel export keeps oldest→newest). Cancelled rows: grey + struck-through text, sorted last, no "ימים", not counted in "לא הועברה" / "מעל 14 יום"; KPI box + mobile chip "בוטלה", filter "בוטלה". Sheet view column "סטטוס" shows "בוטלה" (cloud.js `Cloud.WORK.cols`; the Sheet header "נסגר" was set once and stays).
+
+## Handover tracker – "שכפל" (added 2026-12-22)
+
+- Each מעקב מסירות row has "שכפל" next to "פתח" (`trDup`): loads a copy of that handover into the hv form with today's date and sets `localStorage['smdr_hv_dup']={next:true}`. In `hvLogSend`, a pending duplicate always adds a NEW row (key `project|wnum#id`) and the flag becomes `{id}` so later sends of that form update the new row, never the original. `trOpen`, `hvNewForm` and `hvFromMeeting` clear the flag (normal behaviour: same project+number → the existing row is updated). The notes column is narrower (190px).

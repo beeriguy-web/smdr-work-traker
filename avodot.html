@@ -534,7 +534,13 @@ function render(){
     // Newly added job floats to top (before next refresh)
     if(a._new && !b._new) return -1;
     if(!a._new && b._new) return 1;
-    // Within same status — sort by date ascending
+    // Within same status: "לא הועברה לייצור" – newest delivery date on top, oldest at the bottom (no date → last);
+    // "הועברה לייצור" / "בוטלה" – as before, oldest to newest
+    if(a.status==='open'){
+      const da=parseDate(a.date), db=parseDate(b.date);
+      if(da===99999999||db===99999999) return (da===99999999)-(db===99999999);
+      return db-da;
+    }
     return parseDate(a.date)-parseDate(b.date);
   });
 

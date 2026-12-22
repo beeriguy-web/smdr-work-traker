@@ -666,7 +666,7 @@
         <div style="font-size:.78rem;color:#888;margin-top:8px">שורה באדום = עבר תאריך האספקה והפרויקט עדיין לא הושלם. שורה בצהוב = אספקה בתוך 7 ימים. "ימים" = ימים מאז המסירה.</div>
     </div>
 </div>
-<div class="hidden-view" id="wt-view" style="margin:16px 0 0;"><iframe id="wt-frame" title="מעקב עבודות" style="width:100%;height:calc(100vh - 90px);border:0;background:#f4f6fa;" src="avodot.html?v=20261222a"></iframe></div>
+<div class="hidden-view" id="wt-view" style="margin:16px 0 0;"><iframe id="wt-frame" title="מעקב עבודות" style="width:100%;height:calc(100vh - 90px);border:0;background:#f4f6fa;" src="avodot.html?v=20261222b"></iframe></div>
 <div class="hidden-view" id="hr-view" style="margin:16px 0 0;"><iframe id="hr-frame" title="ישיבת היערכות לתכנון" allow="clipboard-write" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="hiarchut.html?v=20261218d"></iframe></div>
 <div class="hidden-view" id="sr-view" style="margin:16px 0 0;"><iframe id="sr-frame" title="דוח סיור באתר" allow="clipboard-write; web-share" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="siyur.html?v=20261221t"></iframe></div>
 
@@ -1198,10 +1198,14 @@ function pushToWorkTracker() {
             status: 'open',
             notes: 'נשלח מהטופס' + (wnum() ? ' | ' + wnum() : '')
         };
+        // the whole form, so it can be opened again from מעקב עבודות ("📄 פתח"); pictures + signature go to Drive (woKeepHeavy)
+        let heavy = null;
+        try { const w = woSnapshot(); job.wo = w.d; heavy = w.heavy; } catch (e) {}
         jobs.unshift(job);
         localStorage.setItem('wt_v4', JSON.stringify(jobs));
         localStorage.setItem('wt_cnt4', String(counter));
         if (window.Cloud) Cloud.queue(Cloud.WORK, 300);   // → מעקב עבודות in the Google Sheet
+        if (heavy) woKeepHeavy(job.id, heavy);
         try { const w = document.getElementById('wt-frame').contentWindow; if (w && w.reloadLocal) w.reloadLocal(); } catch (e) {}   // keep the embedded tracker's list fresh
     } catch (e) { /* localStorage unavailable — skip silently */ }
 }
@@ -1396,7 +1400,7 @@ function buildEmailBody() {
 
     return `שלום גל,
 
-מצורפת הזמנת עבודה פנימית לביצוע.${mailContacts(cts.map(c => ({ n: c.name, e: c.email })), 'אנשי קשר לתכתובות, במידת הצורך:', true)}
+מצורפת הזמנת עבודה פנימית לביצוע.${v('f-corder').trim() ? `\n\nנא לרשום, ${v('f-corder').trim()} - בסעיף הזמנתכם בפריוריטי.` : ''}${mailContacts(cts.map(c => ({ n: c.name, e: c.email })), 'אנשי קשר לתכתובות, במידת הצורך:', true)}
 
 `;  // שתי שורות ריקות, ואחריהן החתימה מ-Outlook
 }
@@ -2190,6 +2194,9 @@ function woSaveDraft() {
 }
 function woRestoreDraft() {
     const d = getDraft(WO_DRAFT); if (!d) return;
+    woFill(d);
+}
+function woFill(d) {
     Object.keys(d.f || {}).forEach(id => { const el = document.getElementById(id); if (el) el.value = d.f[id]; });
     if (d.contacts && d.contacts.length) { formContacts = d.contacts.map(c => ({ name: c.name || '', role: c.role || '', phone: c.phone || '', email: c.email || '' })); renderContacts(); }
     if (d.rows && d.rows.length) {
@@ -2201,6 +2208,85 @@ function woRestoreDraft() {
         });
     }
     if (Array.isArray(d.imgs)) { attachedImages = d.imgs; renderImageGallery(); }
+}
+
+/* ── saved work orders: the full form is kept with its job in מעקב עבודות (j.wo) and opened again by "📄 פתח" ──
+   j.wo = {f, contacts, rows, imgs:[{src,w,h}], sig, pending}. In j.wo the pictures and the signature are only
+   'drive:<id>' refs (or '' until uploaded) – localStorage is too small for them; the pictures themselves wait in
+   IndexedDB (smdr_wo_db, key 'wo_<jobId>') until they are uploaded to Drive "הזמנות עבודה - תמונות". */
+const WO_IMG_DIR = 'הזמנות עבודה - תמונות';
+const woIDB = {
+    db: null,
+    open() { return this.db || (this.db = new Promise((ok, no) => { const r = indexedDB.open('smdr_wo_db', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
+    async get(k) { const db = await this.open(); return new Promise(ok => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(undefined); }); },
+    async set(k, val) { const db = await this.open(); return new Promise((ok, no) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(val, k); t.oncomplete = () => ok(); t.onerror = () => no(t.error); }); }
+};
+function woSnapshot() {
+    const d = { f: {} };
+    WO_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) d.f[id] = el.value; });
+    d.contacts = collectContacts();
+    d.rows = collectRows();
+    d.imgs = attachedImages.map(im => ({ src: '', w: im.w, h: im.h }));
+    const sig = getSignatureDataUrl();
+    d.sig = sig ? '' : null;
+    d.pending = !!(attachedImages.length || sig);
+    return { d, heavy: { imgs: attachedImages.map(im => im.src), sig } };
+}
+function woJobs() { try { return JSON.parse(localStorage.getItem('wt_v4') || '[]'); } catch (e) { return []; } }
+function woPatchJob(id, fn) { // re-read the list right before writing (the tracker may have changed it meanwhile)
+    const jobs = woJobs(); const j = jobs.find(x => String(x.id) === String(id)); if (!j || !j.wo) return false;
+    fn(j); localStorage.setItem('wt_v4', JSON.stringify(jobs));
+    if (window.Cloud) Cloud.queue(Cloud.WORK, 300);
+    try { const w = document.getElementById('wt-frame').contentWindow; if (w && w.reloadLocal) w.reloadLocal(); } catch (e) {}
+    return true;
+}
+async function woKeepHeavy(id, heavy) {
+    try { await woIDB.set('wo_' + id, heavy); } catch (e) {}
+    woUpload(id, heavy);
+}
+async function woUpload(id, heavy) {
+    if (!window.Cloud) return;
+    try {
+        heavy = heavy || await woIDB.get('wo_' + id); if (!heavy) return;
+        const j = woJobs().find(x => String(x.id) === String(id)); if (!j || !j.wo) return;
+        const imgs = j.wo.imgs.map(x => x.src), b64 = d => d.split(',')[1], mime = d => (d.match(/^data:([^;]+)/) || [])[1] || 'image/jpeg';
+        for (let i = 0; i < imgs.length; i++) {
+            if (imgs[i] || !heavy.imgs[i]) continue;
+            const r = await Cloud.saveFile(WO_IMG_DIR, `${id}_${i + 1}.jpg`, mime(heavy.imgs[i]), b64(heavy.imgs[i]));
+            imgs[i] = 'drive:' + r.id;
+        }
+        let sig = j.wo.sig;
+        if (sig === '' && heavy.sig) { const r = await Cloud.saveFile(WO_IMG_DIR, `${id}_sig.png`, 'image/png', b64(heavy.sig)); sig = 'drive:' + r.id; }
+        woPatchJob(id, x => { x.wo.imgs.forEach((im, i) => { if (imgs[i]) im.src = imgs[i]; }); x.wo.sig = sig; x.wo.pending = x.wo.imgs.some(im => !im.src) || x.wo.sig === ''; });
+    } catch (e) { /* offline – retried on the next load */ }
+}
+function woRetryUploads() { woJobs().filter(j => j.wo && j.wo.pending).slice(0, 10).forEach(j => woUpload(j.id)); }
+async function woPic(ref, local) { // local copy first, else the Drive file
+    if (local) return local;
+    if (typeof ref === 'string' && ref.startsWith('drive:') && window.Cloud) { try { return await Cloud.readFile(ref.slice(6)); } catch (e) { return null; } }
+    return null;
+}
+async function woOpenSaved(id) {
+    const j = woJobs().find(x => String(x.id) === String(id));
+    if (!j || !j.wo) { toast('לעבודה הזו לא נשמר טופס'); return; }
+    const busy = ['f-client', 'f-site', 'f-jobname', 'f-desc'].some(k => v(k).trim());
+    if (busy && !confirm('לפתוח את הטופס השמור? הטופס הפתוח כרגע יוחלף.')) return;
+    showView('wo'); window.scrollTo(0, 0);
+    const d = JSON.parse(JSON.stringify(j.wo)), heavy = await woIDB.get('wo_' + j.id).catch(() => null) || {};
+    if (!d.contacts || !d.contacts.length) d.contacts = [{ name: '', role: '', phone: '', email: '' }];
+    const n = (d.imgs || []).length;
+    if (n || d.sig) toast('טוען את הטופס...');
+    const imgs = [];
+    for (let i = 0; i < n; i++) { const src = await woPic(d.imgs[i].src, heavy.imgs && heavy.imgs[i]); if (src) imgs.push({ src, w: d.imgs[i].w, h: d.imgs[i].h }); }
+    d.imgs = imgs;
+    woFill(d);
+    if (!d.rows || !d.rows.length) { document.getElementById('items-body').innerHTML = ''; addRow(); addRow(); }
+    const sig = await woPic(d.sig, heavy.sig);
+    const cv = document.getElementById('sig-canvas'), ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    if (sig) { const im = new Image(); im.onload = () => { ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(im, 0, 0, cv.width, cv.height); }; im.src = sig; }
+    setTimeout(() => { try { woSaveDraft(); } catch (e) {} }, 300);
+    toast(imgs.length < n ? `⚠ הטופס נפתח, ${n - imgs.length} תמונות לא נטענו (אין חיבור?)` : 'הטופס נפתח ✓');
 }
 function hvSaveDraft() {
     const d = hvCollect();
@@ -2231,6 +2317,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
     const orig = window[fn]; if (typeof orig !== 'function') return;
     window[fn] = function () { const r = orig.apply(this, arguments); queueDraft('wo'); queueDraft('hv'); return r; };
 });
+try { woRetryUploads(); } catch (e) {}
+try { if (/^#wo=\d+$/.test(location.hash)) { const id = location.hash.slice(4); history.replaceState(null, '', location.pathname + location.search); setTimeout(() => woOpenSaved(id), 500); } } catch (e) {}
 try { woRestoreDraft(); } catch (e) {}
 try { hvRestoreDraft(); } catch (e) {}
 

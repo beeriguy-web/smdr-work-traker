@@ -207,6 +207,8 @@ td{padding:11px 14px;font-size:13px;vertical-align:middle;}
 .stats-bar{display:none !important;}
 @media(min-width:768px){ .table-card{display:block !important;} .cards-list{display:none !important;} .filter-tabs{display:none;} }
 @media(max-width:767px){ .wt-desktop{display:none;} }
+.jc-footer{flex-wrap:wrap}.jc-actions{margin-inline-start:auto}
+.icon-btn.open-btn{width:auto;padding:0 10px;font-weight:700;color:#bc2129;border:1px solid #e3cfcf;background:#fff;white-space:nowrap}
 </style>
 <script src="cloud.js?v=20261221a"></script>
 </head>
@@ -570,7 +572,7 @@ function render(){
           ${j.status==='cancelled'?'❌ בוטלה':j.status==='done'?'✅ הועברה לייצור — לחץ לביטול':'🔄 לא הועברה לייצור — לחץ לסימון'}
         </button>
         <div class="jc-actions">
-          <button class="icon-btn" onclick="openEdit(${j.id})">✏️</button>
+          ${j.wo?`<button class="icon-btn open-btn" onclick="openWo(${j.id})" title="פתח את הטופס כפי שנשלח">📄 פתח</button>`:''}<button class="icon-btn" onclick="openEdit(${j.id})">✏️</button>
           <button class="icon-btn del" onclick="deleteJob(${j.id})">🗑</button>
         </div>
       </div>
@@ -596,7 +598,7 @@ function render(){
       <td style="color:#666;font-size:13px">${esc(j.notes)}</td>
       <td>
         <div class="row-actions">
-          <button class="icon-btn" onclick="openEdit(${j.id})">✏️</button>
+          ${j.wo?`<button class="icon-btn open-btn" onclick="openWo(${j.id})" title="פתח את הטופס כפי שנשלח">📄 פתח</button>`:''}<button class="icon-btn" onclick="openEdit(${j.id})">✏️</button>
           <button class="icon-btn del" onclick="deleteJob(${j.id})">🗑</button>
         </div>
       </td>
@@ -604,6 +606,8 @@ function render(){
   `).join('');
 }
 
+// "📄 פתח" – opens the work order as it was sent, in the הזמנת עבודה tab of the main page (index.html → woOpenSaved)
+function openWo(id){try{if(window.parent!==window&&typeof window.parent.woOpenSaved==='function'){window.parent.woOpenSaved(id);return}}catch(e){}location.href='index.html#wo='+id}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function sortBy(f){if(sortField===f)sortDir*=-1;else{sortField=f;sortDir=1;}render();}
 

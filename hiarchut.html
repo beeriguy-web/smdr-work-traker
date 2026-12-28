@@ -33,7 +33,7 @@ main{max-width:980px;margin:0 auto;padding:16px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
 input,select,textarea{font:inherit;color:var(--ink);border:1px solid #e3cfcf;border-radius:8px;padding:8px 10px;background:#fff;width:100%}
 textarea{resize:vertical;min-height:38px}
-.ans{position:relative}.ans textarea{padding-left:36px;overflow:hidden}
+.ans{position:relative}.ans textarea{padding-left:66px;overflow:hidden}.ans .bld{left:34px;font-size:15px;font-weight:800}
 .ans .blt{position:absolute;left:5px;top:5px;width:26px;height:26px;border:1px solid #e3cfcf;background:#fff;border-radius:6px;color:#bc2129;font-size:18px;line-height:1;cursor:pointer;padding:0}.ans .blt:hover{background:#fbe4e4}
 input:focus,textarea:focus,select:focus{outline:none;border-color:#bc2129;box-shadow:0 0 0 .18rem rgba(188,33,41,.22)}
 .seg{display:inline-flex;border:1px solid #cfd3d8;border-radius:9px;overflow:hidden}
@@ -133,6 +133,8 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#bc2129;box-sh
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="cloud.js?v=20261221a"></script>
 <script src="contacts.js?v=20261217a"></script>
+<script src="projects.js?v=20261228a"></script>
+<script src="richtext.js?v=20261228a"></script>
 </head>
 <body>
 <header class="top">
@@ -161,7 +163,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#bc2129;box-sh
       <div class="grid">
         <label class="f">לקוח<span class="combo"><input id="client" placeholder="בחר או כתוב" data-ph="בחר או כתוב" autocomplete="off"><button type="button" class="arr" tabindex="-1">▼</button><span class="combo-list"></span></span></label>
         <label class="f">פרויקט<input id="project" placeholder="לדוגמה: צלח פתח תקווה" data-ph="לדוגמה: צלח פתח תקווה"></label>
-        <label class="f"><span id="jobLbl">מספר פרויקט</span><input id="job" readonly tabindex="-1" dir="ltr" style="background:#f3f4f6;cursor:default" placeholder="מתמלא מסעיף הסטים" data-ph="מתמלא מסעיף הסטים" title="מתמלא אוטומטית ממספרי הפריוריטי שבסעיף הסטים"></label>
+        <label class="f"><span id="jobLbl">מספר פרויקט</span><input id="job" readonly tabindex="-1" dir="ltr" style="background:#f3f4f6;cursor:default" placeholder="מתמלא מסעיף הסטים" data-ph="מתמלא מסעיף הסטים" title="מתמלא אוטומטית ממספרי הפריוריטי שבסעיף הסטים"><span class="pj-warn" id="job-warn"></span></label>
         <label class="f">תאריך הישיבה<input id="mdate" type="date"></label>
       </div>
       
@@ -486,8 +488,8 @@ function fillQ(d,id){
  if(q.due&&dueOpt(id))h+=`<div class="mini"><span class="l">עד תאריך:</span><input type="date" style="max-width:180px" value="${a.due||''}" onchange="A('${id}').due=this.value;after('${id}')"><span class="note">לא חובה</span></div>`;
  if(q.date)h+=`<div class="mini"><span class="l">תאריך:</span><input type="date" style="max-width:180px" value="${a.d||''}" onchange="A('${id}').d=this.value;after('${id}')"></div>`;
  if(q.fields){const fv=a.f||{};h+=`<div class="mini extra">`+q.fields.map(([k,l,u])=>`<span class="l" style="min-width:auto">${l}:</span><input style="width:90px" value="${esc(fv[k]||'')}" oninput="(A('${id}').f=A('${id}').f||{}).${k}=this.value;soft('${id}')"><span class="note">${u}</span>`).join('&nbsp;&nbsp;')+`</div>`}
- if(q.k!=='sets'&&q.k!=='height')h+=`<div class="ans" style="margin-top:6px"><textarea rows="${taRows(a.v)}" placeholder="${q.k?'הערה נוספת (אופציונלי)':'תשובה / טקסט חופשי'}" oninput="A('${id}').v=this.value;grow(this);soft('${id}')">${esc(a.v)}</textarea><button type="button" class="blt" tabindex="-1" title="בולט (Alt+Enter = שורה חדשה)" onmousedown="event.preventDefault()" onclick="bulletLine(this.previousElementSibling)">•</button></div>`;
- else if(q.k==='height')h+=`<div class="ans" style="margin-top:6px"><textarea rows="${taRows(a.v)}" placeholder="הערה (אופציונלי)" oninput="A('${id}').v=this.value;grow(this);soft('${id}')">${esc(a.v)}</textarea><button type="button" class="blt" tabindex="-1" title="בולט (Alt+Enter = שורה חדשה)" onmousedown="event.preventDefault()" onclick="bulletLine(this.previousElementSibling)">•</button></div>`;
+ if(q.k!=='sets'&&q.k!=='height')h+=`<div class="ans" style="margin-top:6px"><textarea rows="${taRows(a.v)}" placeholder="${q.k?'הערה נוספת (אופציונלי)':'תשובה / טקסט חופשי'}" oninput="A('${id}').v=this.value;grow(this);soft('${id}')">${esc(a.v)}</textarea><button type="button" class="blt" tabindex="-1" title="בולט (Alt+Enter = שורה חדשה)" onmousedown="event.preventDefault()" onclick="bulletLine(this.parentNode.querySelector('textarea'))">•</button><button type="button" class="blt bld" tabindex="-1" title="הדגשה – סמן מילים ולחץ (Ctrl+B)" onmousedown="event.preventDefault()" onclick="SmdrRT.toggle(this.parentNode.querySelector('textarea'))">B</button></div>`;
+ else if(q.k==='height')h+=`<div class="ans" style="margin-top:6px"><textarea rows="${taRows(a.v)}" placeholder="הערה (אופציונלי)" oninput="A('${id}').v=this.value;grow(this);soft('${id}')">${esc(a.v)}</textarea><button type="button" class="blt" tabindex="-1" title="בולט (Alt+Enter = שורה חדשה)" onmousedown="event.preventDefault()" onclick="bulletLine(this.parentNode.querySelector('textarea'))">•</button><button type="button" class="blt bld" tabindex="-1" title="הדגשה – סמן מילים ולחץ (Ctrl+B)" onmousedown="event.preventDefault()" onclick="SmdrRT.toggle(this.parentNode.querySelector('textarea'))">B</button></div>`;
  if(q.dims){const m=a.dm||{};h+=`<div class="mini extra"><span class="l">מידות (ס"מ):</span>`+['h:גובה','w:רוחב','d:עומק'].map(x=>{const[k,l]=x.split(':');return `<input style="width:84px" placeholder="${l}" value="${m[k]||''}" oninput="(A('${id}').dm=A('${id}').dm||{}).${k}=this.value;soft('${id}')">`}).join('')+`</div>`}
  h+=`<div class="qfoot"><button class="tg wait ${a.st==='wait'?'on':''}" onclick="setSt('${id}','wait')">⏳ ממתין לתשובת הלקוח</button><button class="tg na ${a.st==='na'?'on':''}" onclick="setSt('${id}','na')">לא רלוונטי - לא ייכנס לסיכום</button>${q.extra||F.extra.includes(id)?`<button class="tg" onclick="removeExtra('${id}')">הסר סעיף</button>`:''}</div>`;
  d.innerHTML=h;
@@ -505,7 +507,7 @@ function setSt(id,st){const a=A(id);a.st=a.st===st?'':st;after(id)}
 function after(id){refreshQ(id);updProg();persist()}
 /* תא הערות כמו באקסל: Alt+Enter (או Shift+Enter) = שורה חדשה, • = בולט */
 function taRows(v){return Math.max(1,String(v||'').split('\n').length)}
-function grow(t){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
+function grow(t){if(t._rtbd)return SmdrRT.refresh(t);t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
 function taFire(t){t.dispatchEvent(new Event('input',{bubbles:true}))}
 function newLine(t){
  const v=t.value,p=t.selectionStart,q=t.selectionEnd,ls=v.lastIndexOf('\n',p-1)+1,line=v.slice(ls,p);
@@ -536,7 +538,7 @@ function setsUI(a){
  let h=`<div class="mini" style="margin-top:8px"><span class="l">כמות סטים:</span>`+[1,2,3,4,5].map(n=>`<button class="${sets.length===n?'on':''}" onclick="setCount(${n})">${n}</button>`).join('')+`<input style="max-width:220px" placeholder="הערה (לדוגמה: סט 1 בכל מגרש)" value="${esc(a.v||'')}" oninput="A('sets').v=this.value;soft('sets')"></div>`;
  sets.forEach((s,i)=>{
   h+=`<div class="sub"><h4>סט ${ORDN[i]}</h4>
-  <div class="mini"><span class="l">מספר בפריוריטי:</span><b style="font-size:13px">PR</b><input dir="ltr" inputmode="numeric" maxlength="5" style="max-width:90px" placeholder="26-69" value="${esc((s.pr||'').replace(/^PR/,''))}" oninput="setPr(${i},this)"><span class="note">לא חובה</span></div>
+  <div class="mini"><span class="l">מספר בפריוריטי:</span><b style="font-size:13px">PR</b><input dir="ltr" inputmode="numeric" maxlength="5" style="max-width:90px" placeholder="26-69" value="${esc((s.pr||'').replace(/^PR/,''))}" oninput="setPr(${i},this)" onfocus="setPick(${i},this)" onclick="setPick(${i},this)" onblur="setTimeout(()=>SmdrProjects.hide(),150)" autocomplete="off"><span class="note">לא חובה</span></div>
   <div class="mini"><span class="l">אספקה:</span><input type="date" style="max-width:170px" value="${s.d||''}" onchange="setF(${i},'d',this.value)"><input style="max-width:220px" placeholder="בניין / מגרש" value="${esc(s.b||'')}" oninput="setF(${i},'b',this.value,1)"></div>`+
   [['stone','תבניות אבן'],['inner','תבניות פנים']].map(([k,l])=>`<div class="mini"><span class="l">${l}:</span>`+COMP[k].map(o=>`<button class="${s[k]===o?'on':''}" onclick="setF(${i},'${k}','${o}')">${o}</button>`).join('')+`</div>`).join('')+
   `<div class="mini"><span class="l">פיגום:</span><span class="note">${SCAF} (קבוע)</span></div><div class="mini"><span class="l">הערה:</span><button class="${s.scaf!=='ratchet'?'on':''}" onclick="setScaf(${i},'')" title="ברירת מחדל">פיגום רגיל</button><button class="${s.scaf==='ratchet'?'on':''}" onclick="setScaf(${i},'ratchet')">פיגום רצ'ט</button><input placeholder="לדוגמה: מותאם גם לבניין 5, 2 יציקות" value="${esc(s.n||'')}" oninput="setF(${i},'n',this.value,1)"></div>
@@ -546,6 +548,15 @@ function setsUI(a){
 }
 function setCount(n){const a=A('sets');a.sets=a.sets||[];while(a.sets.length<n)a.sets.push(a.sets.length?{...a.sets[a.sets.length-1],d:'',b:'',pr:''}:{stone:'היקף קומה מלא',inner:'כ-60% מההיקף כולל גרעין'});a.sets.length=n;syncJob();after('sets')}
 function setPr(i,el){let d=el.value.replace(/\D/g,'').slice(0,4);const v=d.length>2?d.slice(0,2)+'-'+d.slice(2):d;if(el.value!==v)el.value=v;A('sets').sets[i].pr=v.length===5?'PR'+v:'';syncJob();soft('sets')}
+/* 28.12.2026: מספר בפריוריטי של סט – בחירה מרשימת הפרויקטים של הלקוח בלוח (projects.js) */
+function setPick(i,el){const P=window.SmdrProjects;if(!P||!P.list.length)return;let L=P.forClient(F.client),all=!L.length;if(all)L=P.list;
+ el._pjPick=j=>{const r=(el._pjItems||[])[j];if(!r)return;P.hide();el.value=r.pr;setPr(i,el);if(!String(F.project||'').trim()){const pe=document.getElementById('project');pe.value=r.project;pe.dispatchEvent(new Event('input',{bubbles:true}))}hrProjWarn()};
+ P.show(el,L.slice(0,80),all)}
+function hrProjWarn(){const P=window.SmdrProjects,w=document.getElementById('job-warn');if(!P||!w||!F)return;let t='';
+ if(P.list.length){t=P.problem(F.client,F.project,'');
+  if(!t){const mine=P.forClient(F.client),bad=((F.ans.sets||{}).sets||[]).map(s=>s.pr).filter(Boolean).filter(pr=>mine.length&&!mine.some(r=>'PR'+r.pr===pr));if(bad.length)t='מספר '+bad.join(', ')+' לא ברשימת הפרויקטים של הלקוח – בדוק'}}
+ w.textContent=t?'⚠ '+t:'';w.style.display=t?'block':'none';return t}
+function projGate(){const t=hrProjWarn();return !t||confirm('⚠ '+t+'.\n\nלהמשיך?')}
 // מספר/י פרויקט בפרטי הישיבה = רק מהמספרים שבסעיף הסטים (לא ניתן להקלדה)
 function syncJob(){const nums=((F.ans.sets||{}).sets||[]).map(s=>s.pr).filter(Boolean);const j=[...new Set(nums)].join(', ');
  if(j||F.jobAuto){F.job=j;F.jobAuto=1}const el=document.getElementById('job');if(el)el.value=F.job||'';updJobUI()}
@@ -639,7 +650,7 @@ function renderSummary(){
  ${ed>1?`<div class="ed">מהדורה ${ed} - עדכון ${fmtD(today())}</div>`:''}
  <div class="info"><div><b>לקוח:</b> ${esc(F.client)}</div><div><b>תאריך ישיבה:</b> ${fmtD(F.date)}</div><div><b>פרויקט:</b> ${esc(F.project)}</div><div><b>${jobLabel()}:</b> <span dir="ltr" style="unicode-bidi:isolate">${esc(F.job)}</span></div></div>
  <div class="wrap"><table><thead><tr><th style="text-align:center">#</th><th>נושא</th><th>סיכום</th>${anyUpd?'<th style="text-align:center">עדכון</th>':''}</tr></thead><tbody>`+
- R.map((r,i)=>`<tr class="${r.w?'y':''}"><td class="n">${r.n}</td><td>${esc(r.q).replace(/\n/g,'<br>')}</td><td class="a">${esc(r.a)}</td>${anyUpd?`<td class="u">${upd[i]?'<span>עודכן<br>'+fmtD(today())+'</span>':''}</td>`:''}</tr>`).join('')+`</tbody></table></div>`;
+ R.map((r,i)=>`<tr class="${r.w?'y':''}"><td class="n">${r.n}</td><td>${esc(r.q).replace(/\n/g,'<br>')}</td><td class="a">${SmdrRT.html(r.a)}</td>${anyUpd?`<td class="u">${upd[i]?'<span>עודכן<br>'+fmtD(today())+'</span>':''}</td>`:''}</tr>`).join('')+`</tbody></table></div>`;
  if(waits.length||anyUpd)h+=`<div class="legend">${waits.length?'<span><b></b>מסומן בצהוב - ממתין לתשובת הלקוח</span>':''}${anyUpd?'<span><b class="g"></b>עודכן במהדורה זו</span>':''}</div>`;
  h+=`<div class="ft"><span>${fmtD(today())}</span><span>היערכות לתכנון פרויקט - ${esc(F.project)}${ed>1?' - מהדורה '+ed:''}</span></div>`;
  document.getElementById('paper').innerHTML=h;
@@ -850,6 +861,12 @@ new MutationObserver(()=>document.querySelectorAll('#v-form .ans textarea').forE
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#v-form h2'))setTimeout(()=>document.querySelectorAll('#v-form .ans textarea').forEach(t=>{if(t.offsetParent)grow(t)}),30)});
 renderAll();persist();
 if(window.Cloud)setTimeout(()=>Cloud.sync(HR_CLOUD,{quiet:true}),600);
+/* 28.12.2026 (בקשת גיא): פרויקט מרשימת הפרויקטים בלוח + שדות טקסט עם הדגשה, גופן 16 וגדילה אוטומטית */
+SmdrRT.auto('#v-form .ans textarea');
+SmdrProjects.bind({client:()=>F.client||'',projectEl:document.getElementById('project'),numEl:null,getNum:()=>'',
+ setNum:pr=>{const a=A('sets');a.sets=a.sets||[];if(a.sets.length===1&&!a.sets[0].pr){a.sets[0].pr='PR'+pr;syncJob();after('sets')}},
+ setClient:name=>{const el=document.getElementById('client');if(el.readOnly)return;el.value=SmdrProjects.matchCompany(name,Object.keys(DB.clients||{}));el.dispatchEvent(new Event('input',{bubbles:true}))}});
+setInterval(hrProjWarn,1000);
 function route(){const h=location.hash.replace('#','');if(['form','sum','trk'].includes(h))show(h)}
 window.addEventListener('hashchange',route);route();
 </script>

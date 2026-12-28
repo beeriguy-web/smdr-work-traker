@@ -332,6 +332,8 @@
 <meta name="apple-mobile-web-app-title" content="שמדר פרויקטים">
 <script src="cloud.js?v=20261221a"></script>
 <script src="contacts.js?v=20261217a"></script>
+<script src="projects.js?v=20261228a"></script>
+<script src="richtext.js?v=20261228a"></script>
 </head>
 <body>
 
@@ -422,6 +424,7 @@
                     <input class="form-control" id="f-wnum" placeholder="25-41" inputmode="numeric" oninput="hvFmtNum(this)">
                     <span class="input-group-text">PR</span>
                 </div>
+                <div class="pj-warn" id="f-wnum-warn"></div>
             </div>
             <div class="col-sm-4">
                 <label class="form-label">הזמנת לקוח – "הזמנתכם" (בפריוריטי):</label>
@@ -454,7 +457,7 @@
 
         <!-- Description -->
         <div class="sec-label">תיאור העבודה</div>
-<div class="list-tools"><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="listToggle('f-desc','num')" title="רשימה ממוספרת">1.</button><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="listToggle('f-desc','blt')" title="בולטים">•</button><span>Enter בשורה של רשימה ממשיך אותה · Enter בשורה ריקה מסיים</span></div>
+<div class="list-tools"><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="SmdrRT.toggle(document.getElementById('f-desc'))" title="הדגשה – סמן מילים ולחץ (Ctrl+B)"><b>B</b></button><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="listToggle('f-desc','num')" title="רשימה ממוספרת">1.</button><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="listToggle('f-desc','blt')" title="בולטים">•</button><span>Enter בשורה של רשימה ממשיך אותה · Enter בשורה ריקה מסיים</span></div>
         <textarea class="form-control" id="f-desc" rows="5" placeholder="פרט את העבודה הנדרשת, הנחיות מיוחדות, הערות..."></textarea>
 
         <!-- Attached images: a separate paste target, doesn't touch the תיאור העבודה textarea -->
@@ -538,6 +541,7 @@
                     <span class="input-group-text fw-bold">PR</span>
                     <input class="form-control" id="hv-wnum" placeholder="25-41" style="direction:ltr;text-align:left" oninput="hvFmtNum(this)">
                 </div>
+                <div class="pj-warn" id="hv-wnum-warn"></div>
             </div>
             <div class="col-md-6">
                 <label class="form-label">תאריך אספקה: <span style="color:#BC2129">*</span></label>
@@ -604,7 +608,7 @@
         </div>
 
         <div class="sec-label" style="text-decoration:underline;text-underline-offset:3px;">הנחיות מיוחדות לתכנון הפרויקט</div>
-<div class="list-tools"><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="listToggle('hv-notes','num')" title="רשימה ממוספרת">1.</button><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="listToggle('hv-notes','blt')" title="בולטים">•</button><span>Enter בשורה של רשימה ממשיך אותה · Enter בשורה ריקה מסיים</span></div>
+<div class="list-tools"><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="SmdrRT.toggle(document.getElementById('hv-notes'))" title="הדגשה – סמן מילים ולחץ (Ctrl+B)"><b>B</b></button><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="listToggle('hv-notes','num')" title="רשימה ממוספרת">1.</button><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="listToggle('hv-notes','blt')" title="בולטים">•</button><span>Enter בשורה של רשימה ממשיך אותה · Enter בשורה ריקה מסיים</span></div>
         <textarea class="form-control" id="hv-notes" rows="5" placeholder="1. " autocomplete="off"></textarea>
 
         <div class="sec-label">שרטוט / סקיצה</div>
@@ -667,8 +671,8 @@
     </div>
 </div>
 <div class="hidden-view" id="wt-view" style="margin:16px 0 0;"><iframe id="wt-frame" title="מעקב עבודות" style="width:100%;height:calc(100vh - 90px);border:0;background:#f4f6fa;" src="avodot.html?v=20261222b"></iframe></div>
-<div class="hidden-view" id="hr-view" style="margin:16px 0 0;"><iframe id="hr-frame" title="ישיבת היערכות לתכנון" allow="clipboard-write" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="hiarchut.html?v=20261218d"></iframe></div>
-<div class="hidden-view" id="sr-view" style="margin:16px 0 0;"><iframe id="sr-frame" title="דוח סיור באתר" allow="clipboard-write; web-share" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="siyur.html?v=20261221t"></iframe></div>
+<div class="hidden-view" id="hr-view" style="margin:16px 0 0;"><iframe id="hr-frame" title="ישיבת היערכות לתכנון" allow="clipboard-write" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="hiarchut.html?v=20261228a"></iframe></div>
+<div class="hidden-view" id="sr-view" style="margin:16px 0 0;"><iframe id="sr-frame" title="דוח סיור באתר" allow="clipboard-write; web-share" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="siyur.html?v=20261228a"></iframe></div>
 
 <!-- ════ TOAST ════ -->
 <div class="toast-msg" id="toast"></div>
@@ -1315,7 +1319,7 @@ function buildPdfHTML() {
 
       <!-- Description -->
       <div style="${secStyle}">תיאור${S}העבודה</div>
-      <div style="border:1px solid #ccc;padding:10px;min-height:70px;white-space:pre-wrap;word-break:break-word;margin-bottom:14px;">${sp(v('f-desc'))}</div>
+      <div style="border:1px solid #ccc;padding:10px;min-height:70px;white-space:pre-wrap;word-break:break-word;margin-bottom:14px;">${sp(SmdrRT.html(v('f-desc')))}</div>
 
       ${imagesHTML}
 
@@ -1884,7 +1888,7 @@ function buildHvPdfHTML() {
         </div>
       </div>
       ${sec('<u>הנחיות מיוחדות לתכנון הפרויקט</u>')}
-      <div style="border:1px solid #bbb;padding:8px;min-height:50px;white-space:pre-wrap;font-size:12px;">${esc(d['hv-notes'])}</div>
+      <div style="border:1px solid #bbb;padding:8px;min-height:50px;white-space:pre-wrap;font-size:12px;">${SmdrRT.html(d['hv-notes'])}</div>
       ${sec('אישור')}
       <table style="width:100%;border-collapse:collapse;">
         <tr>${cell('מאושר ע"י', v('hv-appr-by'))}${cell('תפקיד', v('hv-appr-role'))}</tr>
@@ -2148,6 +2152,7 @@ function actPDF()   { if (currentView === 'sr') { const w = srWin(); if (w && w.
 function actEmail() {
     if (currentView === 'sr') {   // דוח סיור באתר
         const w = srWin(); if (!w || !w.prepareMail) return;
+        if (w.projGate && !w.projGate()) return;   // פרויקט שלא ברשימה מהלוח – אזהרה לפני השליחה
         if (IS_PHONE) {   // phone: same as "📤 שלח דוח" – saves the PDF and opens Outlook with To/CC/subject/body
             w.show('sum'); if (!w.sendReport) return;
             const t0 = Date.now();
@@ -2165,6 +2170,7 @@ function actEmail() {
     }
     if (currentView === 'hr') {   // ישיבת היערכות: גוף המייל נבנה בטופס ומועתק ללוח מכאן (כמו בשאר הטפסים)
         const w = hrWin(); if (!w || !w.prepareMail) return;
+        if (w.projGate && !w.projGate()) return;   // פרויקט שלא ברשימה מהלוח – אזהרה לפני השליחה
         const m = w.prepareMail(); if (!m) return;
         openMailWithBody(`mailto:${m.to}?cc=${HR_CC}&subject=${encodeURIComponent(m.subj)}`, m.body, 'צרף את קובץ ה-PDF');
         return;
@@ -2346,6 +2352,27 @@ async function hardRefresh() {
 (function restoreViewAfterRefresh() {
     let vw = null; try { vw = sessionStorage.getItem('smdr_view'); sessionStorage.removeItem('smdr_view'); } catch (e) {}
     if (vw && vw !== 'wo' && VIEW_TITLES[vw]) setTimeout(() => showView(vw), 0);
+})();
+
+/* ══════════════════════════════════════════════════════
+   28.12.2026 (בקשת גיא): בחירת פרויקט מרשימת הפרויקטים בלוח (projects.js)
+   ושדות טקסט חופשי עם הדגשה, גופן 16 וגדילה אוטומטית (richtext.js)
+   ══════════════════════════════════════════════════════ */
+SmdrRT.auto('#f-desc,#hv-notes');
+(function () {
+    const val = id => (document.getElementById(id).value || '').trim();
+    const setNum = id => x => { const el = document.getElementById(id); if (el.value === x) return; el.value = x; el.dispatchEvent(new Event('input', { bubbles: true })); };
+    const company = name => SmdrProjects.matchCompany(name, Object.keys(CONTACTS_DB || {}));
+    SmdrProjects.bind({ client: () => val('f-client'), projectEl: document.getElementById('f-site'), numEl: document.getElementById('f-wnum'),
+        getNum: () => val('f-wnum'), setNum: setNum('f-wnum'), warnEl: document.getElementById('f-wnum-warn'),
+        setClient: name => selectClient(company(name)) });
+    SmdrProjects.bind({ client: () => val('hv-client'), projectEl: document.getElementById('hv-project'), numEl: document.getElementById('hv-wnum'),
+        getNum: () => val('hv-wnum'), setNum: setNum('hv-wnum'), warnEl: document.getElementById('hv-wnum-warn'),
+        setClient: name => { const el = document.getElementById('hv-client'); el.value = company(name); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } });
+    // אזהרה לפני השליחה כשהפרויקט לא ברשימה מהלוח (המייל עצמו לא השתנה)
+    const _wo = sendEmail, _hv = hvSendEmail;
+    sendEmail = function () { if (!SmdrProjects.confirmSend(val('f-client'), val('f-site'), val('f-wnum'))) return; return _wo.apply(this, arguments); };
+    hvSendEmail = function () { if (!SmdrProjects.confirmSend(val('hv-client'), val('hv-project'), val('hv-wnum'))) return; return _hv.apply(this, arguments); };
 })();
 </script>
 

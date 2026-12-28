@@ -10,10 +10,13 @@
  *  - גרסה 6 (18.12.2026): אדריכלים – אותו משרד + אותו שם מתעדכן (טלפון/מייל) במקום להיכפל;
  *    אדריכל חדש ממשרד קיים נכנס מתחת למשרד, משרד חדש בסוף אחרי 2 שורות רווח;
  *    organizeAll() – סידור חד-פעמי: מקבץ כל חברה / משרד יחד עם 2 שורות רווח ביניהם (עם גיבוי)
+ *  - גרסה 7 (28.12.2026): רשימת פרויקטים לטפסים – ?type=projects קורא את הלשונית "פרויקטים"
+ *    (הלוח של גיא כותב אותה בכל טעינה של דוח פריוריטי: לקוח | פרויקט | מספר פרויקט | מספר בפריוריטי | עודכן)
  ***************************************************************/
 const SHEET_ID = SpreadsheetApp.getActiveSpreadsheet().getId();
 const SHEET_NAME = 'contacts';
 const ARCH_SHEET_NAME = 'architects';
+const PROJ_SHEET_NAME = 'פרויקטים';  // נכתבת מהלוח של גיא – הסקריפט רק קורא
 const FIX_SHEET_NAME = 'דרכי תיקון';   // דוח סיור: מזהה סעיף | נושא | סעיף | דרך תיקון   // גיליון האדריכלים – נוצר אוטומטית בפעם הראשונה
 
 // המעקבים: שם פנימי -> שם הלשונית בגיליון
@@ -93,6 +96,9 @@ function doGet(e) {
   // מעקב: ?type=trk&name=handover  (אופציונלי: &since=<ms> – רק מה שהשתנה מאז)
   if (p.type === 'trk') return json_(readTracker_(p.name, Number(p.since) || 0));
 
+  // פרויקטים מהלוח (גרסה 7): ?type=projects
+  if (p.type === 'projects') return json_(readProjects_());
+
   // דרכי תיקון לדוח סיור: ?type=fixes
   if (p.type === 'fixes') return json_(readFixes_());
 
@@ -113,6 +119,15 @@ function doGet(e) {
   // role תמיד קיים בתשובה (גם ריק) – כך הטפסים יודעים שהסקריפט תומך בתפקידים ובעדכון
   const rows = data.slice(1).filter(row => row[0] || row[1]).map(row => ({ company: row[0], name: row[1], phone: row[2], email: row[3], role: row[4] || '' }));
   return json_(rows);
+}
+
+// לשונית "פרויקטים": שורה 1 = כותרות; לקוח | פרויקט | מספר פרויקט (PR26-29) | מספר בפריוריטי (PR26000029) | עודכן
+function readProjects_() {
+  const sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(PROJ_SHEET_NAME);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues()
+    .filter(r => String(r[1]).trim() && (String(r[2]).trim() || String(r[3]).trim()))
+    .map(r => ({ client: String(r[0]).trim(), project: String(r[1]).trim(), pr: String(r[3]).trim() || String(r[2]).trim() }));
 }
 
 // השוואת שמות: בלי רווחים מיותרים ובלי סימני כיוון בלתי נראים

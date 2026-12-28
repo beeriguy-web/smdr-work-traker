@@ -174,6 +174,8 @@ body.embedded .sticky{top:52px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="cloud.js?v=20261221a"></script>
 <script src="contacts.js?v=20261217a"></script>
+<script src="projects.js?v=20261228a"></script>
+<script src="richtext.js?v=20261228a"></script>
 </head>
 <body>
 <header class="top">
@@ -195,7 +197,7 @@ body.embedded .sticky{top:52px}
       <div class="grid">
         <label class="f">לקוח<span class="combo"><input id="client" placeholder="בחר או כתוב" autocomplete="off"><button type="button" class="arr" tabindex="-1">▼</button><span class="combo-list"></span></span></label>
         <label class="f">פרויקט<input id="project" placeholder="לדוגמה: יובלים גנים"></label>
-        <label class="f">מספר פרויקט<span class="pr"><b>PR</b><input id="job" inputmode="numeric" dir="ltr" placeholder="26-99" maxlength="5"></span></label>
+        <label class="f">מספר פרויקט<span class="pr"><b>PR</b><input id="job" inputmode="numeric" dir="ltr" placeholder="26-99" maxlength="5"></span><span class="pj-warn" id="job-warn"></span></label>
         <label class="f">תאריך הסיור<input id="vdate" type="date"></label>
         <label class="f">קומה / שלב בעבודה<input id="stage" placeholder="לדוגמה: קומה 4, יציקת קירות"></label>
       </div>
@@ -668,7 +670,7 @@ function rows(){
 function findingRows(list,cls,mark){ // one card per finding, every line full width (reads well on a phone and in the PDF)
  const lbl=cls==='bad'?'מה לתקן':'הערה';
  return list.map(r=>`<div class="fc ${cls}"><div class="fh"><span class="fn">${r.n}</span><span class="fg">${esc(r.g)}</span><span class="fs ${'s'+cls}">${mark}</span></div>
-  <div class="fx">${esc(r.t)}</div>${(r.note||'').trim()?`<div class="ff"><b>${lbl}:</b> ${esc(r.note)}</div>`:''}${r.ref?`<div class="fr">סעיף בהוראות: ${esc(r.ref)}</div>`:''}
+  <div class="fx">${esc(r.t)}</div>${(r.note||'').trim()?`<div class="ff"><b>${lbl}:</b> ${SmdrRT.html(r.note)}</div>`:''}${r.ref?`<div class="fr">סעיף בהוראות: ${esc(r.ref)}</div>`:''}
   ${r.ph.length?`<div class="pp">${ppRows(r.ph,r.cap)}</div>`:''}</div>`).join('');
 }
 function renderSummary(){
@@ -683,7 +685,7 @@ function renderSummary(){
  if(R.bad.length)h+=`<h3>ליקויים לטיפול</h3>${findingRows(R.bad,'bad','✗ ליקוי')}`;
  if(R.okDoc.length)h+=`<h3>נבדקו ונמצאו תקינים – תיעוד</h3>${findingRows(R.okDoc,'okd','✓ תקין')}`;
  if(R.ok.length)h+=`<h3>נבדקו ונמצאו תקינים</h3><ul class="oklist">${R.ok.map(r=>`<li>${esc(r.g)} – ${esc(r.t)}</li>`).join('')}</ul>`;
- if(F.general.trim())h+=`<h3>הערות כלליות</h3><div class="gen">${esc(F.general)}</div>`;
+ if(F.general.trim())h+=`<h3>הערות כלליות</h3><div class="gen">${SmdrRT.html(F.general)}</div>`;
  if(R.bad.length)h+=`<p style="font-size:12px;color:#555;margin:14px 0 0">הסעיפים מתייחסים להוראות השימוש והבטיחות של שמדר טכנולוגיות: תבניות מתכת דגם אפולו (גרסה 2.61) ופיגום כבד תלוי (גרסה 2.81). הינכם נדרשים לטפל בליקויים באופן מיידי.</p>`;
  h+=`<div class="sign"><b>גיא בארי</b><img src="${SIG}"></div>`;
  const ccN=(F.cc||[]).filter(c=>c.n.trim());
@@ -922,6 +924,12 @@ function renderAll(){META.forEach(k=>document.getElementById(k).value=F[k]||'');
  renderAll();
  const h=location.hash.replace('#','');if(['form','sum','trk'].includes(h))show(h);
 })();
+/* 28.12.2026 (בקשת גיא): פרויקט מרשימת הפרויקטים בלוח + שדות טקסט עם הדגשה, גופן 16 וגדילה אוטומטית */
+SmdrRT.auto('#general, .det textarea',{btn:true});
+SmdrProjects.bind({client:()=>(F&&F.client)||'',projectEl:document.getElementById('project'),numEl:jobEl,getNum:()=>jobEl.value,
+ setNum:x=>{if(jobEl.value===x)return;jobEl.value=x;jobEl.dispatchEvent(new Event('input'))},warnEl:document.getElementById('job-warn'),
+ setClient:name=>{const el=document.getElementById('client');el.value=SmdrProjects.matchCompany(name,Object.keys(CL||{}));el.dispatchEvent(new Event('input'))}});
+function projGate(){return !F||SmdrProjects.confirmSend(F.client,F.project,jobEl.value)}
 </script>
 </body>
 </html>

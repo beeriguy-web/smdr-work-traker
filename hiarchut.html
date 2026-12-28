@@ -133,7 +133,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#bc2129;box-sh
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="cloud.js?v=20261221a"></script>
 <script src="contacts.js?v=20261217a"></script>
-<script src="projects.js?v=20261228c"></script>
+<script src="projects.js?v=20261228d"></script>
 <script src="richtext.js?v=20261228a"></script>
 </head>
 <body>
@@ -557,6 +557,8 @@ function hrProjWarn(){const P=window.SmdrProjects,w=document.getElementById('job
   if(!t){const mine=P.forClient(F.client),bad=((F.ans.sets||{}).sets||[]).map(s=>s.pr).filter(Boolean).filter(pr=>mine.length&&!mine.some(r=>'PR'+r.pr===pr));if(bad.length)t='מספר '+bad.join(', ')+' לא ברשימת הפרויקטים של הלקוח – בדוק'}}
  w.textContent=t?'⚠ '+t:'';w.style.display=t?'block':'none';return t}
 function projGate(){const t=hrProjWarn();return !t||confirm('⚠ '+t+'.\n\nלהמשיך?')}
+// פרויקט שנכתב ידנית (לא בלוח) ונשלח → נשמר לרשימה הידנית בגיליון; רק כשיש מספר פרויקט אחד בסטים
+function projRemember(){try{const P=window.SmdrProjects;if(!P||!F)return;const prs=[...new Set(((F.ans.sets||{}).sets||[]).map(s=>s.pr).filter(Boolean))];if(prs.length===1)P.remember(F.client,F.project,prs[0])}catch(e){}}
 // מספר/י פרויקט בפרטי הישיבה = רק מהמספרים שבסעיף הסטים (לא ניתן להקלדה)
 function syncJob(){const nums=((F.ans.sets||{}).sets||[]).map(s=>s.pr).filter(Boolean);const j=[...new Set(nums)].join(', ');
  if(j||F.jobAuto){F.job=j;F.jobAuto=1}const el=document.getElementById('job');if(el)el.value=F.job||'';updJobUI()}
@@ -728,7 +730,7 @@ async function makePdf(){commitPendingContact(true);
  }catch(e){toast(e&&e.code==='declined'?'ההורדה בוטלה':'שגיאה בהפקת PDF: '+(e.message||e.code||e))}
  finally{btn.disabled=false;btn.textContent=old}
 }
-function prepareMail(){commitPendingContact(true);saveMeeting(true);markSent();saveContactsToSheet();renderSummary();show('sum');const M=window._mail;return {to:F.contacts.map(c=>c.m).filter(Boolean).join(';'),subj:M.subj,body:M.body}}
+function prepareMail(){commitPendingContact(true);projRemember();saveMeeting(true);markSent();saveContactsToSheet();renderSummary();show('sum');const M=window._mail;return {to:F.contacts.map(c=>c.m).filter(Boolean).join(';'),subj:M.subj,body:M.body}}
 function sendMail(){
  const m=prepareMail();
  openMailWithBody(`mailto:${m.to}?cc=smdr.tech@smdrtech.co.il&subject=${encodeURIComponent(m.subj)}`,m.body,'צרף את קובץ ה-PDF');

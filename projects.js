@@ -29,7 +29,7 @@
     (rows || []).forEach(r => {
       const pr = shortPr(r.pr || r.prFull || '');
       const project = clean(r.project).trim(), client = clean(r.client).trim();
-      if (project && pr) L.push({ client, project, pr });
+      if (project && pr) L.push({ client, project, pr, src: r.src === 'manual' ? 'manual' : 'board' });
     });
     P.list = L; P.ok = true;
     if (fromNet) try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), rows: L })); } catch (e) {}
@@ -38,7 +38,11 @@
   try { const c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (c && Array.isArray(c.rows)) setList(c.rows, false); } catch (e) {}
   P.ready = fetch(API + '?type=projects').then(r => r.json()).then(d => {
     // the old script ignores type=projects and answers with the contacts (company/name) – then there is no list
-    if (Array.isArray(d) && (!d.length || 'project' in d[0])) setList(d, true);
+    if (Array.isArray(d) && (!d.length || 'project' in d[0])) {
+      // v8 of the script tells board rows from manual ones (src) and can save a manual project
+      P.canAdd = !!(d.length && 'src' in d[0]);
+      setList(d, true);
+    }
   }).catch(() => {});
 
   // how well a typed client name matches a client name from the board (Sheet company names and board names differ a little)
@@ -70,6 +74,19 @@
     const s = shortPr(num);
     if (s && s !== r.pr) return 'מספר הפרויקט שונה מהלוח (שם: PR' + r.pr + ') – בדוק';
     return '';
+  }
+  // a project typed by hand (not on the board) that was sent: save it to the manual list in the Sheet,
+  // so next time it is in the dropdown. Not when its name or its number is already in the list.
+  function remember(client, project, num) {
+    try {
+      const pr = shortPr(num), pj = clean(project).trim(), cl = clean(client).trim();
+      if (!P.canAdd || !pr || !pj || !cl) return;
+      if (find(cl, pj) || P.list.some(r => r.pr === pr)) return;
+      P.list.push({ client: cl, project: pj, pr, src: 'manual' });
+      try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), rows: P.list })); } catch (e) {}
+      P.subs.forEach(f => { try { f(); } catch (e) {} });
+      fetch(API, { method: 'POST', body: JSON.stringify({ type: 'project', client: cl, project: pj, pr: 'PR' + pr }) }).catch(() => {});
+    } catch (e) {}
   }
   function confirmSend(client, project, num) {
     const w = problem(client, project, num); if (!w) return true;
@@ -224,7 +241,7 @@
     (companies || []).forEach(c => { const s = cscore(name, c); if (s > best) { best = s; hit = c; } });
     return hit || name;
   }
-  Object.assign(P, { shortPr, matchCompany, cscore, forClient, find, problem, confirmSend, bind, sync, show, hide, isOpen, blurHide,
+  Object.assign(P, { shortPr, matchCompany, cscore, forClient, find, problem, confirmSend, remember, bind, sync, show, hide, isOpen, blurHide,
     onChange: f => P.subs.push(f) });
   window.SmdrProjects = P;
 })();

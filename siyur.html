@@ -174,7 +174,7 @@ body.embedded .sticky{top:52px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="cloud.js?v=20261221a"></script>
 <script src="contacts.js?v=20261217a"></script>
-<script src="projects.js?v=20261228c"></script>
+<script src="projects.js?v=20261228d"></script>
 <script src="richtext.js?v=20261228a"></script>
 </head>
 <body>
@@ -720,7 +720,7 @@ async function openMailWithBody(mailtoNoBody,text,extraMsg){
  if(copied){window.top.location.href=mailtoNoBody;toast('📋 גוף המייל הועתק – לחץ בגוף המייל Ctrl+V'+(extraMsg?' · '+extraMsg:''))}
  else{window.top.location.href=mailtoNoBody+'&body='+encodeURIComponent(rtlLines(text));toast('נפתח מייל'+(extraMsg?' · '+extraMsg:''))}
 }
-function prepareMail(){saveVisit('sent');saveContactsToSheet();renderSummary();show('sum');const M=window._mail;return{to:F.contacts.map(c=>c.m).filter(Boolean).join(';'),subj:M.subj,body:M.body}}
+function prepareMail(){projRemember();saveVisit('sent');saveContactsToSheet();renderSummary();show('sum');const M=window._mail;return{to:F.contacts.map(c=>c.m).filter(Boolean).join(';'),subj:M.subj,body:M.body}}
 function sendMail(){const m=prepareMail();openMailWithBody(`mailto:${m.to}?cc=${ccList().replace(/, /g,';')}&subject=${encodeURIComponent(m.subj)}`,m.body,'צרף את קובץ ה-PDF')}
 
 /* html2canvas ignores object-fit, so it stretched every photo to its box. Before the capture each photo is redrawn
@@ -815,6 +815,7 @@ function mailLink(){
 function openMail(){window.top.location.href=mailLink()}
 async function sendReport(fromParent){commitPendingContacts(true); // fromParent: the toolbar's "שלח במייל" – the parent window opens the mail itself (it holds the tap)
  if(!toList()){toast('⚠ לא נבחרו נמענים עם מייל – בחר ב"נמעני הדוח"');show('form');document.getElementById('c-contacts').classList.remove('closed');return null}
+ projRemember();
  const btn=document.getElementById('shareBtn');btn.disabled=true;const old=btn.textContent;btn.textContent='מכין את הדוח...';
  try{
   renderSummary();
@@ -930,6 +931,8 @@ SmdrProjects.bind({client:()=>(F&&F.client)||'',projectEl:document.getElementByI
  setNum:x=>{if(jobEl.value===x)return;jobEl.value=x;jobEl.dispatchEvent(new Event('input'))},warnEl:document.getElementById('job-warn'),
  setClient:name=>{const el=document.getElementById('client');el.value=SmdrProjects.matchCompany(name,Object.keys(CL||{}));el.dispatchEvent(new Event('input'))}});
 function projGate(){return !F||SmdrProjects.confirmSend(F.client,F.project,jobEl.value)}
+// פרויקט שנכתב ידנית (לא בלוח) ונשלח → נשמר לרשימה הידנית בגיליון
+function projRemember(){try{if(F&&window.SmdrProjects)SmdrProjects.remember(F.client,F.project,jobEl.value)}catch(e){}}
 </script>
 </body>
 </html>

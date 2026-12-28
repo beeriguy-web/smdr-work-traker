@@ -12,6 +12,9 @@
  *    organizeAll() – סידור חד-פעמי: מקבץ כל חברה / משרד יחד עם 2 שורות רווח ביניהם (עם גיבוי)
  *  - גרסה 7 (28.12.2026): רשימת פרויקטים לטפסים – ?type=projects קורא את הלשונית "פרויקטים"
  *    (הלוח של גיא כותב אותה בכל טעינה של דוח פריוריטי: לקוח | פרויקט | מספר פרויקט | מספר בפריוריטי | עודכן)
+ *  - גרסה 8 (28.12.2026): פרויקטים שאינם בלוח – חלק ידני בעמודות G–J של הלשונית "פרויקטים"
+ *    (לקוח | פרויקט | מספר פרויקט | נוסף). הלוח כותב רק A–E ולא נוגע בחלק הידני.
+ *    גיא יכול למלא שם שורות ביד; פרויקט שנכתב ידנית בטופס ונשלח נוסף לשם אוטומטית ({type:'project'}).
  ***************************************************************/
 const SHEET_ID = SpreadsheetApp.getActiveSpreadsheet().getId();
 const SHEET_NAME = 'contacts';
@@ -121,13 +124,78 @@ function doGet(e) {
   return json_(rows);
 }
 
-// לשונית "פרויקטים": שורה 1 = כותרות; לקוח | פרויקט | מספר פרויקט (PR26-29) | מספר בפריוריטי (PR26000029) | עודכן
+// לשונית "פרויקטים": שורה 1 = כותרות
+//   A–E (מהלוח): לקוח | פרויקט | מספר פרויקט (PR26-29) | מספר בפריוריטי (PR26000029) | עודכן
+//   G–J (ידני – פרויקטים שאינם בלוח): לקוח | פרויקט | מספר פרויקט | נוסף
+const PROJ_MAN_COL = 7;   // G
 function readProjects_() {
   const sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(PROJ_SHEET_NAME);
   if (!sh || sh.getLastRow() < 2) return [];
-  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues()
-    .filter(r => String(r[1]).trim() && (String(r[2]).trim() || String(r[3]).trim()))
-    .map(r => ({ client: String(r[0]).trim(), project: String(r[1]).trim(), pr: String(r[3]).trim() || String(r[2]).trim() }));
+  const n = sh.getLastRow() - 1, m = PROJ_MAN_COL - 1;
+  const vals = sh.getRange(2, 1, n, Math.max(sh.getLastColumn(), PROJ_MAN_COL + 3)).getValues();
+  const out = [], boardPr = {}, manual = [];
+  vals.forEach(r => {
+    if (String(r[1]).trim() && (String(r[2]).trim() || String(r[3]).trim())) {
+      const pr = String(r[3]).trim() || String(r[2]).trim();
+      out.push({ client: String(r[0]).trim(), project: String(r[1]).trim(), pr: pr, src: 'board' });
+      boardPr[prKey_(pr)] = true;
+    }
+    if (String(r[m]).trim() || String(r[m + 1]).trim() || String(r[m + 2]).trim()) manual.push([r[m], r[m + 1], r[m + 2], r[m + 3]]);
+  });
+  // פרויקט ידני שנכנס בינתיים לדוח פריוריטי בלוח: השם מהלוח מחליף אותו – השורה הידנית יורדת (החלטת גיא 28.12)
+  const keep = manual.filter(r => !(prKey_(r[2]) && boardPr[prKey_(r[2])]));
+  if (keep.length !== manual.length) {
+    const lock = LockService.getScriptLock();
+    if (lock.tryLock(5000)) {
+      try {
+        const rows = keep.concat(Array(manual.length - keep.length).fill(['', '', '', '']));
+        sh.getRange(2, PROJ_MAN_COL, n, 4).clearContent();
+        if (rows.length) sh.getRange(2, PROJ_MAN_COL, rows.length, 4).setValues(rows);
+      } finally { lock.releaseLock(); }
+    }
+  }
+  keep.forEach(r => {
+    if (String(r[1]).trim() && String(r[2]).trim())
+      out.push({ client: String(r[0]).trim(), project: String(r[1]).trim(), pr: String(r[2]).trim(), src: 'manual' });
+  });
+  return out;
+}
+
+// מספר פרויקט בצורה אחידה: PR26000029 / PR26-29 / 26-29 → "26-29"
+function prKey_(v) {
+  const s = String(v || '').toUpperCase().replace(/\s/g, '').replace(/^PR/, '');
+  let m = s.match(/^(\d{2})0*(\d{1,4})$/); if (m && s.length >= 6) return m[1] + '-' + Number(m[2]);
+  m = s.match(/^(\d{2})-0*(\d{1,4})$/); if (m) return m[1] + '-' + Number(m[2]);
+  m = s.match(/^(\d{2})(\d{2})$/); if (m) return m[1] + '-' + Number(m[2]);
+  return '';
+}
+
+// פרויקט שנכתב ידנית בטופס ונשלח: נוסף לחלק הידני, אלא אם שם הפרויקט או המספר כבר ברשימה
+function addProject_(d) {
+  const pr = prKey_(d.pr), project = normKey_(d.project), client = normKey_(d.client);
+  if (!pr || !project) return { status: 'skipped' };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const ss = SpreadsheetApp.openById(SHEET_ID);
+    let sh = ss.getSheetByName(PROJ_SHEET_NAME);
+    if (!sh) sh = ss.insertSheet(PROJ_SHEET_NAME);
+    const m = PROJ_MAN_COL;
+    if (String(sh.getRange(1, m).getValue()).trim() === '')
+      sh.getRange(1, m, 1, 4).setValues([['לקוח (ידני)', 'פרויקט (ידני)', 'מספר פרויקט', 'נוסף']]).setFontWeight('bold');
+    const last = sh.getLastRow();
+    const vals = last >= 2 ? sh.getRange(2, 1, last - 1, m + 2).getValues() : [];
+    const key = s => normKey_(s).replace(/\s/g, '');
+    for (const r of vals) {
+      if (key(r[1]) === key(project) || prKey_(r[3] || r[2]) === pr) return { status: 'exists' };
+      if (key(r[m]) === key(project) || prKey_(r[m + 1]) === pr) return { status: 'exists' };
+    }
+    // השורה הפנויה הראשונה בחלק הידני
+    let row = 2;
+    while (row <= last && String(sh.getRange(row, m + 1).getValue()).trim()) row++;
+    const d8 = Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'dd.MM.yyyy');
+    sh.getRange(row, m, 1, 4).setValues([[client, project, 'PR' + pr, 'מטופס ' + d8]]);
+    return { status: 'added' };
+  } finally { lock.releaseLock(); }
 }
 
 // השוואת שמות: בלי רווחים מיותרים ובלי סימני כיוון בלתי נראים
@@ -147,6 +215,9 @@ function doPost(e) {
   // דרכי תיקון: אפשרות חדשה / רשימת פתיחה
   if (data.type === 'fix') return json_(addFix_(data));
   if (data.type === 'fixes_seed') return json_(seedFixes_(data.rows));
+
+  // פרויקט שאינו בלוח (נכתב ידנית בטופס ונשלח) → החלק הידני בלשונית "פרויקטים"
+  if (data.type === 'project') return json_(addProject_(data));
 
   // קובץ לדרייב (תמונה / PDF): {type:'file', folder, filename, mime, b64}
   if (data.type === 'file') return json_(saveFile_(data));

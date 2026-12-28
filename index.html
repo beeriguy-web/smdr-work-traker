@@ -332,7 +332,7 @@
 <meta name="apple-mobile-web-app-title" content="שמדר פרויקטים">
 <script src="cloud.js?v=20261221a"></script>
 <script src="contacts.js?v=20261217a"></script>
-<script src="projects.js?v=20261228c"></script>
+<script src="projects.js?v=20261228d"></script>
 <script src="richtext.js?v=20261228a"></script>
 </head>
 <body>
@@ -671,8 +671,8 @@
     </div>
 </div>
 <div class="hidden-view" id="wt-view" style="margin:16px 0 0;"><iframe id="wt-frame" title="מעקב עבודות" style="width:100%;height:calc(100vh - 90px);border:0;background:#f4f6fa;" src="avodot.html?v=20261222b"></iframe></div>
-<div class="hidden-view" id="hr-view" style="margin:16px 0 0;"><iframe id="hr-frame" title="ישיבת היערכות לתכנון" allow="clipboard-write" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="hiarchut.html?v=20261228e"></iframe></div>
-<div class="hidden-view" id="sr-view" style="margin:16px 0 0;"><iframe id="sr-frame" title="דוח סיור באתר" allow="clipboard-write; web-share" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="siyur.html?v=20261228c"></iframe></div>
+<div class="hidden-view" id="hr-view" style="margin:16px 0 0;"><iframe id="hr-frame" title="ישיבת היערכות לתכנון" allow="clipboard-write" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="hiarchut.html?v=20261228f"></iframe></div>
+<div class="hidden-view" id="sr-view" style="margin:16px 0 0;"><iframe id="sr-frame" title="דוח סיור באתר" allow="clipboard-write; web-share" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="siyur.html?v=20261228d"></iframe></div>
 
 <!-- ════ TOAST ════ -->
 <div class="toast-msg" id="toast"></div>
@@ -2371,8 +2371,8 @@ SmdrRT.auto('#f-desc,#hv-notes');
         setClient: name => { const el = document.getElementById('hv-client'); el.value = company(name); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } });
     // אזהרה לפני השליחה כשהפרויקט לא ברשימה מהלוח (המייל עצמו לא השתנה)
     const _wo = sendEmail, _hv = hvSendEmail;
-    sendEmail = function () { if (!SmdrProjects.confirmSend(val('f-client'), val('f-site'), val('f-wnum'))) return; return _wo.apply(this, arguments); };
-    hvSendEmail = function () { if (!SmdrProjects.confirmSend(val('hv-client'), val('hv-project'), val('hv-wnum'))) return; return _hv.apply(this, arguments); };
+    sendEmail = function () { if (!SmdrProjects.confirmSend(val('f-client'), val('f-site'), val('f-wnum'))) return; const r = _wo.apply(this, arguments); SmdrProjects.remember(val('f-client'), val('f-site'), val('f-wnum')); return r; };
+    hvSendEmail = function () { if (!SmdrProjects.confirmSend(val('hv-client'), val('hv-project'), val('hv-wnum'))) return; const r = _hv.apply(this, arguments); if (val('hv-d-supply')) SmdrProjects.remember(val('hv-client'), val('hv-project'), val('hv-wnum')); return r; };
 })();
 </script>
 

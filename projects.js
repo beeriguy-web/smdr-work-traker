@@ -161,17 +161,21 @@
     el._pjPick = i => {
       const r = (el._pjItems || [])[i]; if (!r) return;
       hide();
-      el.value = r.project;
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-      el.dispatchEvent(new Event('change', { bubbles: true }));
-      if (o.setClient && !String(o.client() || '').trim()) o.setClient(r.client);
-      if (o.onPick) o.onPick(r);
+      el._pjPicking = true;   // the input event below must not open the list again
+      try {
+        el.value = r.project;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        if (o.setClient && !String(o.client() || '').trim()) o.setClient(r.client);
+        if (o.onPick) o.onPick(r);
+      } finally { el._pjPicking = false; }
+      hide();
       sync(o, true);
     };
     const openIfClosed = () => { if (!isOpen(el)) open(); };
     el.addEventListener('focus', openIfClosed);
     el.addEventListener('click', openIfClosed);
-    el.addEventListener('input', () => { open(); sync(o); });
+    el.addEventListener('input', () => { if (!el._pjPicking) open(); sync(o); });
     el.addEventListener('blur', () => setTimeout(() => {
       // a press on the list's scrollbar takes the focus for a moment – keep the list open and give the focus back
       if (boxFor === el && el._pjKeep && Date.now() - el._pjKeep < 600) { el._pjKeep = 0; el.focus({ preventScroll: true }); return; }

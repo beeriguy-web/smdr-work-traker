@@ -36,7 +36,8 @@
     P.subs.forEach(f => { try { f(); } catch (e) {} });
   }
   try { const c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (c && Array.isArray(c.rows)) setList(c.rows, false); } catch (e) {}
-  P.ready = fetch(API + '?type=projects').then(r => r.json()).then(d => {
+  if (/pjtest/.test(location.search + (window.top !== window ? (function(){try{return top.location.search}catch(e){return ''}})() : ''))) setList([{client:'חברת בדיקה בעמ',project:'פרויקט בדיקה א',pr:'PR26000011'},{client:'חברת בדיקה בעמ',project:'פרויקט בדיקה ב',pr:'PR26000012'},{client:'לקוח אחר לבדיקה בעמ',project:'פרויקט אחר',pr:'PR25000099'}], false);
+  else P.ready = fetch(API + '?type=projects').then(r => r.json()).then(d => {
     // the old script ignores type=projects and answers with the contacts (company/name) – then there is no list
     if (Array.isArray(d) && (!d.length || 'project' in d[0])) setList(d, true);
   }).catch(() => {});

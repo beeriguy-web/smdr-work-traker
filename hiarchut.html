@@ -133,7 +133,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#bc2129;box-sh
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="cloud.js?v=20261221a"></script>
 <script src="contacts.js?v=20261217a"></script>
-<script src="projects.js?v=20261228a"></script>
+<script src="projects.js?v=20261228b"></script>
 <script src="richtext.js?v=20261228a"></script>
 </head>
 <body>
@@ -538,7 +538,7 @@ function setsUI(a){
  let h=`<div class="mini" style="margin-top:8px"><span class="l">כמות סטים:</span>`+[1,2,3,4,5].map(n=>`<button class="${sets.length===n?'on':''}" onclick="setCount(${n})">${n}</button>`).join('')+`<input style="max-width:220px" placeholder="הערה (לדוגמה: סט 1 בכל מגרש)" value="${esc(a.v||'')}" oninput="A('sets').v=this.value;soft('sets')"></div>`;
  sets.forEach((s,i)=>{
   h+=`<div class="sub"><h4>סט ${ORDN[i]}</h4>
-  <div class="mini"><span class="l">מספר בפריוריטי:</span><b style="font-size:13px">PR</b><input dir="ltr" inputmode="numeric" maxlength="5" style="max-width:90px" placeholder="26-69" value="${esc((s.pr||'').replace(/^PR/,''))}" oninput="setPr(${i},this)" onfocus="setPick(${i},this)" onclick="setPick(${i},this)" onblur="setTimeout(()=>SmdrProjects.hide(),150)" autocomplete="off"><span class="note">לא חובה</span></div>
+  <div class="mini"><span class="l">מספר בפריוריטי:</span><b style="font-size:13px">PR</b><input dir="ltr" inputmode="numeric" maxlength="5" style="max-width:90px" placeholder="26-69" value="${esc((s.pr||'').replace(/^PR/,''))}" oninput="setPr(${i},this)" onfocus="setPick(${i},this)" onclick="setPick(${i},this)" onblur="SmdrProjects.blurHide(this)" autocomplete="off"><span class="note">לא חובה</span></div>
   <div class="mini"><span class="l">אספקה:</span><input type="date" style="max-width:170px" value="${s.d||''}" onchange="setF(${i},'d',this.value)"><input style="max-width:220px" placeholder="בניין / מגרש" value="${esc(s.b||'')}" oninput="setF(${i},'b',this.value,1)"></div>`+
   [['stone','תבניות אבן'],['inner','תבניות פנים']].map(([k,l])=>`<div class="mini"><span class="l">${l}:</span>`+COMP[k].map(o=>`<button class="${s[k]===o?'on':''}" onclick="setF(${i},'${k}','${o}')">${o}</button>`).join('')+`</div>`).join('')+
   `<div class="mini"><span class="l">פיגום:</span><span class="note">${SCAF} (קבוע)</span></div><div class="mini"><span class="l">הערה:</span><button class="${s.scaf!=='ratchet'?'on':''}" onclick="setScaf(${i},'')" title="ברירת מחדל">פיגום רגיל</button><button class="${s.scaf==='ratchet'?'on':''}" onclick="setScaf(${i},'ratchet')">פיגום רצ'ט</button><input placeholder="לדוגמה: מותאם גם לבניין 5, 2 יציקות" value="${esc(s.n||'')}" oninput="setF(${i},'n',this.value,1)"></div>
@@ -549,7 +549,7 @@ function setsUI(a){
 function setCount(n){const a=A('sets');a.sets=a.sets||[];while(a.sets.length<n)a.sets.push(a.sets.length?{...a.sets[a.sets.length-1],d:'',b:'',pr:''}:{stone:'היקף קומה מלא',inner:'כ-60% מההיקף כולל גרעין'});a.sets.length=n;syncJob();after('sets')}
 function setPr(i,el){let d=el.value.replace(/\D/g,'').slice(0,4);const v=d.length>2?d.slice(0,2)+'-'+d.slice(2):d;if(el.value!==v)el.value=v;A('sets').sets[i].pr=v.length===5?'PR'+v:'';syncJob();soft('sets')}
 /* 28.12.2026: מספר בפריוריטי של סט – בחירה מרשימת הפרויקטים של הלקוח בלוח (projects.js) */
-function setPick(i,el){const P=window.SmdrProjects;if(!P||!P.list.length)return;let L=P.forClient(F.client),all=!L.length;if(all)L=P.list;
+function setPick(i,el){const P=window.SmdrProjects;if(!P||!P.list.length||P.isOpen(el))return;let L=P.forClient(F.client),all=!L.length;if(all)L=P.list;
  el._pjPick=j=>{const r=(el._pjItems||[])[j];if(!r)return;P.hide();el.value=r.pr;setPr(i,el);if(!String(F.project||'').trim()){const pe=document.getElementById('project');pe.value=r.project;pe.dispatchEvent(new Event('input',{bubbles:true}))}hrProjWarn()};
  P.show(el,L.slice(0,80),all)}
 function hrProjWarn(){const P=window.SmdrProjects,w=document.getElementById('job-warn');if(!P||!w||!F)return;let t='';

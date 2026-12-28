@@ -84,19 +84,26 @@
     box = document.createElement('div');
     box.className = 'pj-box';
     box.addEventListener('mousedown', e => {
-      const it = e.target.closest('.pj-it'); e.preventDefault();
-      if (it && boxFor) boxFor._pjPick(+it.dataset.i);
+      const it = e.target.closest('.pj-it');
+      if (!it) { boxFor && (boxFor._pjKeep = Date.now()); return; }
+      e.preventDefault();
+      if (boxFor) boxFor._pjPick(+it.dataset.i);
     });
     document.body.appendChild(box);
     const css = document.createElement('style');
-    css.textContent = '.pj-box{position:fixed;z-index:9999;display:none;background:#fff;border:1px solid #e3cfcf;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.14);max-height:300px;overflow:auto;direction:rtl;text-align:right;font-family:inherit}' +
+    css.textContent = '.pj-box{position:fixed;z-index:9999;display:none;background:#fff;border:1px solid #e3cfcf;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.14);max-height:300px;overflow-y:auto;overscroll-behavior:contain;direction:rtl;text-align:right;font-family:inherit}' +
       '.pj-hd{padding:6px 10px;font-size:12px;color:#888;border-bottom:1px solid #f1e3e3}' +
       '.pj-it{padding:7px 10px;cursor:pointer;font-size:14px;border-bottom:1px solid #f7eeee;display:flex;justify-content:space-between;gap:12px}.pj-it:last-child{border-bottom:0}' +
       '.pj-it:hover,.pj-it.on{background:#FBE4E4}.pj-it small{color:#BC2129;direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-weight:600}.pj-it .pj-c{display:block;color:#888;font-size:11px}' +
       'input.pj-lock{background:#f3f4f6!important;cursor:default}' +
       '.pj-warn{color:#b26a00;font-size:12px;margin-top:4px;display:none}';
     document.head.appendChild(css);
-    window.addEventListener('scroll', () => hide(), true);
+    // scrolling the list itself must not close it; when the page scrolls, the list follows its field
+    window.addEventListener('scroll', e => {
+      if (!boxFor || box.style.display === 'none') return;
+      if (e.target === box || (e.target.nodeType === 1 && box.contains(e.target))) return;
+      place(boxFor);
+    }, true);
     window.addEventListener('resize', () => hide());
     return box;
   }
@@ -107,12 +114,34 @@
     boxFor = input; act = -1;
     box.innerHTML = (allClients ? '<div class="pj-hd">כל הפרויקטים מהלוח (לא נמצאו פרויקטים ללקוח הזה)</div>' : '') +
       items.map((r, i) => `<div class="pj-it" data-i="${i}"><span>${esc(r.project)}${allClients ? `<span class="pj-c">${esc(r.client)}</span>` : ''}</span><small>PR${esc(r.pr)}</small></div>`).join('');
-    const rc = input.getBoundingClientRect();
-    box.style.top = (rc.bottom + 2) + 'px';
-    box.style.width = Math.max(rc.width, 260) + 'px';
-    box.style.left = Math.max(4, rc.right - Math.max(rc.width, 260)) + 'px';
     box.style.display = 'block';
+    place(input);
     input._pjItems = items;
+  }
+  function place(input) {
+    const rc = input.getBoundingClientRect(), vh = window.innerHeight;
+    if (rc.bottom < 0 || rc.top > vh) { hide(); return; }
+    const w = Math.max(rc.width, 260), below = vh - rc.bottom - 8, above = rc.top - 8;
+    // open upwards when there is little room under the field
+    if (below < 160 && above > below) {
+      const h = Math.min(300, above);
+      box.style.maxHeight = h + 'px';
+      box.style.top = Math.max(4, rc.top - 2 - Math.min(h, box.scrollHeight)) + 'px';
+    } else {
+      box.style.maxHeight = Math.max(120, Math.min(300, below)) + 'px';
+      box.style.top = (rc.bottom + 2) + 'px';
+    }
+    box.style.width = w + 'px';
+    box.style.left = Math.max(4, rc.right - w) + 'px';
+  }
+
+  const isOpen = el => !!(box && boxFor === el && box.style.display !== 'none');
+  // for fields that call show() themselves: close on blur, unless the press was on the list's scrollbar
+  function blurHide(el) {
+    setTimeout(() => {
+      if (boxFor === el && el._pjKeep && Date.now() - el._pjKeep < 600) { el._pjKeep = 0; el.focus({ preventScroll: true }); return; }
+      if (boxFor === el) hide();
+    }, 150);
   }
 
   /* bind one form:
@@ -139,10 +168,15 @@
       if (o.onPick) o.onPick(r);
       sync(o, true);
     };
-    el.addEventListener('focus', open);
-    el.addEventListener('click', open);
+    const openIfClosed = () => { if (!isOpen(el)) open(); };
+    el.addEventListener('focus', openIfClosed);
+    el.addEventListener('click', openIfClosed);
     el.addEventListener('input', () => { open(); sync(o); });
-    el.addEventListener('blur', () => setTimeout(() => { if (boxFor === el) hide(); sync(o); }, 120));
+    el.addEventListener('blur', () => setTimeout(() => {
+      // a press on the list's scrollbar takes the focus for a moment – keep the list open and give the focus back
+      if (boxFor === el && el._pjKeep && Date.now() - el._pjKeep < 600) { el._pjKeep = 0; el.focus({ preventScroll: true }); return; }
+      if (boxFor === el) hide(); sync(o);
+    }, 120));
     el.addEventListener('keydown', e => {
       if (!box || boxFor !== el || box.style.display === 'none') return;
       const its = box.querySelectorAll('.pj-it'); if (!its.length) return;
@@ -186,7 +220,7 @@
     (companies || []).forEach(c => { const s = cscore(name, c); if (s > best) { best = s; hit = c; } });
     return hit || name;
   }
-  Object.assign(P, { shortPr, matchCompany, cscore, forClient, find, problem, confirmSend, bind, sync, show, hide,
+  Object.assign(P, { shortPr, matchCompany, cscore, forClient, find, problem, confirmSend, bind, sync, show, hide, isOpen, blurHide,
     onChange: f => P.subs.push(f) });
   window.SmdrProjects = P;
 })();

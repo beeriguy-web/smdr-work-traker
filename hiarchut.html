@@ -550,7 +550,7 @@ function setCount(n){const a=A('sets');a.sets=a.sets||[];while(a.sets.length<n)a
 function setPr(i,el){let d=el.value.replace(/\D/g,'').slice(0,4);const v=d.length>2?d.slice(0,2)+'-'+d.slice(2):d;if(el.value!==v)el.value=v;A('sets').sets[i].pr=v.length===5?'PR'+v:'';syncJob();soft('sets')}
 /* 28.12.2026: מספר בפריוריטי של סט – בחירה מרשימת הפרויקטים של הלקוח בלוח (projects.js) */
 function setPick(i,el){const P=window.SmdrProjects;if(!P||!P.list.length||P.isOpen(el))return;let L=P.forClient(F.client),all=!L.length;if(all)L=P.list;
- el._pjPick=j=>{const r=(el._pjItems||[])[j];if(!r)return;P.hide();el.value=r.pr;setPr(i,el);if(!String(F.project||'').trim()){const pe=document.getElementById('project');pe.value=r.project;pe.dispatchEvent(new Event('input',{bubbles:true}))}hrProjWarn()};
+ el._pjPick=j=>{const r=(el._pjItems||[])[j];if(!r)return;P.hide();el.value=r.pr;setPr(i,el);if(!String(F.project||'').trim()){const pe=document.getElementById('project');pe._pjPicking=true;pe.value=r.project;pe.dispatchEvent(new Event('input',{bubbles:true}));pe._pjPicking=false;P.hide()}hrProjWarn()};
  P.show(el,L.slice(0,80),all)}
 function hrProjWarn(){const P=window.SmdrProjects,w=document.getElementById('job-warn');if(!P||!w||!F)return;let t='';
  if(P.list.length){t=P.problem(F.client,F.project,'');

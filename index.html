@@ -332,7 +332,7 @@
 <meta name="apple-mobile-web-app-title" content="שמדר פרויקטים">
 <script src="cloud.js?v=20261221a"></script>
 <script src="contacts.js?v=20261217a"></script>
-<script src="projects.js?v=20261228e"></script>
+<script src="projects.js?v=20261228f"></script>
 <script src="richtext.js?v=20261228a"></script>
 </head>
 <body>
@@ -671,8 +671,8 @@
     </div>
 </div>
 <div class="hidden-view" id="wt-view" style="margin:16px 0 0;"><iframe id="wt-frame" title="מעקב עבודות" style="width:100%;height:calc(100vh - 90px);border:0;background:#f4f6fa;" src="avodot.html?v=20261222b"></iframe></div>
-<div class="hidden-view" id="hr-view" style="margin:16px 0 0;"><iframe id="hr-frame" title="ישיבת היערכות לתכנון" allow="clipboard-write" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="hiarchut.html?v=20261228g"></iframe></div>
-<div class="hidden-view" id="sr-view" style="margin:16px 0 0;"><iframe id="sr-frame" title="דוח סיור באתר" allow="clipboard-write; web-share" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="siyur.html?v=20261228e"></iframe></div>
+<div class="hidden-view" id="hr-view" style="margin:16px 0 0;"><iframe id="hr-frame" title="ישיבת היערכות לתכנון" allow="clipboard-write" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="hiarchut.html?v=20261228h"></iframe></div>
+<div class="hidden-view" id="sr-view" style="margin:16px 0 0;"><iframe id="sr-frame" title="דוח סיור באתר" allow="clipboard-write; web-share" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="siyur.html?v=20261228f"></iframe></div>
 
 <!-- ════ TOAST ════ -->
 <div class="toast-msg" id="toast"></div>
@@ -1012,7 +1012,7 @@ function bindCompanyField(id, noteId) {
         const t = el.value.trim(); if (!t) { note.textContent = ''; return; }
         const r = SmdrContacts.resolve(t);
         if (r.known && r.changed) { el.value = r.name; toast('החברה הותאמה למאגר: ' + r.name); }
-        note.textContent = r.known || !SmdrContacts.loaded ? '' : 'חברה חדשה – תישמר במאגר בשם הזה. כתוב את השם המלא.';
+        note.textContent = r.known || !SmdrContacts.loaded || (window.SmdrProjects && SmdrProjects.isClient(t)) ? '' : 'חברה חדשה – תישמר במאגר בשם הזה. כתוב את השם המלא.';
     };
     el.addEventListener('blur', () => setTimeout(check, 250));   // אחרי בחירה מהרשימה / יציאה מהשדה
     SmdrContacts.onChange(w => { if (w.type === 'load') check(); });

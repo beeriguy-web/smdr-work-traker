@@ -133,7 +133,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#bc2129;box-sh
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="cloud.js?v=20261221a"></script>
 <script src="contacts.js?v=20261217a"></script>
-<script src="projects.js?v=20261228e"></script>
+<script src="projects.js?v=20261228f"></script>
 <script src="richtext.js?v=20261228a"></script>
 </head>
 <body>
@@ -316,7 +316,7 @@ function checkClient(silent){
  const el=document.getElementById('client');if(!el||!F||!F.client)return setClientNote('');
  const r=SC.resolve(F.client);
  if(r.known&&r.changed){F.client=r.name;el.value=r.name;persist();if(!silent)toast('החברה הותאמה למאגר: '+r.name);renderContacts()}
- setClientNote(r.known||!SC.loaded?'':'חברה חדשה – תישמר במאגר בשם הזה. כתוב את השם המלא.');
+ setClientNote(r.known||!SC.loaded||(window.SmdrProjects&&SmdrProjects.isClient(F.client))?'':'חברה חדשה – תישמר במאגר בשם הזה. כתוב את השם המלא.');
 }
 function setClientNote(t){let n=document.getElementById('clientNote');const el=document.getElementById('client');if(!n&&el){n=document.createElement('div');n.id='clientNote';n.style.cssText='font-size:12px;color:#9a1a21;min-height:14px;margin-top:2px';el.closest('label').appendChild(n)}if(n)n.textContent=t}
 fetch(SHEETS_API+'?type=architects').then(r=>{if(!r.ok)throw 0;return r.json()}).then(rows=>{

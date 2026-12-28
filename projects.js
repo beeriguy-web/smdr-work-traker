@@ -75,6 +75,8 @@
     if (s && s !== r.pr) return 'מספר הפרויקט שונה מהלוח (שם: PR' + r.pr + ') – בדוק';
     return '';
   }
+  // the name is exactly a client from the project list (not a new company)
+  function isClient(name) { const k = nk(name); return !!k && P.list.some(r => nk(r.client) === k); }
   // clients that are in the project list but have no contacts in the Sheet (e.g. ש.אלרוי) – added to the client dropdowns
   function extraClients(names) {
     names = names || []; const seen = new Set(), out = [];
@@ -250,7 +252,7 @@
     (companies || []).forEach(c => { const s = cscore(name, c); if (s > best) { best = s; hit = c; } });
     return hit || name;
   }
-  Object.assign(P, { shortPr, matchCompany, cscore, forClient, find, problem, confirmSend, remember, extraClients, bind, sync, show, hide, isOpen, blurHide,
+  Object.assign(P, { shortPr, matchCompany, cscore, forClient, find, problem, confirmSend, remember, extraClients, isClient, bind, sync, show, hide, isOpen, blurHide,
     onChange: f => P.subs.push(f) });
   window.SmdrProjects = P;
 })();

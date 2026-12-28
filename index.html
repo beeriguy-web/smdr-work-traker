@@ -332,7 +332,7 @@
 <meta name="apple-mobile-web-app-title" content="שמדר פרויקטים">
 <script src="cloud.js?v=20261221a"></script>
 <script src="contacts.js?v=20261217a"></script>
-<script src="projects.js?v=20261228d"></script>
+<script src="projects.js?v=20261228e"></script>
 <script src="richtext.js?v=20261228a"></script>
 </head>
 <body>
@@ -671,8 +671,8 @@
     </div>
 </div>
 <div class="hidden-view" id="wt-view" style="margin:16px 0 0;"><iframe id="wt-frame" title="מעקב עבודות" style="width:100%;height:calc(100vh - 90px);border:0;background:#f4f6fa;" src="avodot.html?v=20261222b"></iframe></div>
-<div class="hidden-view" id="hr-view" style="margin:16px 0 0;"><iframe id="hr-frame" title="ישיבת היערכות לתכנון" allow="clipboard-write" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="hiarchut.html?v=20261228f"></iframe></div>
-<div class="hidden-view" id="sr-view" style="margin:16px 0 0;"><iframe id="sr-frame" title="דוח סיור באתר" allow="clipboard-write; web-share" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="siyur.html?v=20261228d"></iframe></div>
+<div class="hidden-view" id="hr-view" style="margin:16px 0 0;"><iframe id="hr-frame" title="ישיבת היערכות לתכנון" allow="clipboard-write" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="hiarchut.html?v=20261228g"></iframe></div>
+<div class="hidden-view" id="sr-view" style="margin:16px 0 0;"><iframe id="sr-frame" title="דוח סיור באתר" allow="clipboard-write; web-share" style="width:100%;height:calc(100vh - 90px);border:0;background:#eef2f7;" src="siyur.html?v=20261228e"></iframe></div>
 
 <!-- ════ TOAST ════ -->
 <div class="toast-msg" id="toast"></div>
@@ -902,10 +902,12 @@ document.getElementById('main-form').addEventListener('keydown', function (e) {
     if (next.select) next.select();
 });
 
+// the Sheet's companies + clients that appear only in the project list from the board (no contacts yet)
+function allClients() { const k = Object.keys(CONTACTS_DB); return window.SmdrProjects ? k.concat(SmdrProjects.extraClients(k)) : k; }
 function onClientInput(val) {
     const input = document.getElementById('f-client');
     const box = document.getElementById('client-ac');
-    const matches = Object.keys(CONTACTS_DB).filter(k => k.includes(val.trim()));
+    const matches = allClients().filter(k => k.includes(val.trim()));
     if (!val.trim() || !matches.length) { box.style.display = 'none'; return; }
     box.innerHTML = matches.map(m => '<div class="ac-item">' + m + '</div>').join('');
     box.style.display = 'block';
@@ -1649,7 +1651,7 @@ function hvAcItemsFor(el) {
     const set = (k, x) => { const f = document.getElementById(k); if (f) f.value = x || ''; };
     if (id === 'hv-client') {
         if (!val) return [];
-        return Object.keys(CONTACTS_DB).filter(k => k.includes(val)).slice(0, 40)
+        return allClients().filter(k => k.includes(val)).slice(0, 40)
             .map(k => ({ label: k, pick: () => set('hv-client', k) }));
     }
     if (id.startsWith('hv-ct-n-')) {

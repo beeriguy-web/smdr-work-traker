@@ -75,6 +75,15 @@
     if (s && s !== r.pr) return 'מספר הפרויקט שונה מהלוח (שם: PR' + r.pr + ') – בדוק';
     return '';
   }
+  // clients that are in the project list but have no contacts in the Sheet (e.g. ש.אלרוי) – added to the client dropdowns
+  function extraClients(names) {
+    names = names || []; const seen = new Set(), out = [];
+    P.list.forEach(r => {
+      if (!r.client || seen.has(r.client)) return; seen.add(r.client);
+      if (!names.some(n => cscore(n, r.client) > 0)) out.push(r.client);
+    });
+    return out;
+  }
   // a project typed by hand (not on the board) that was sent: save it to the manual list in the Sheet,
   // so next time it is in the dropdown. Not when its name or its number is already in the list.
   function remember(client, project, num) {
@@ -241,7 +250,7 @@
     (companies || []).forEach(c => { const s = cscore(name, c); if (s > best) { best = s; hit = c; } });
     return hit || name;
   }
-  Object.assign(P, { shortPr, matchCompany, cscore, forClient, find, problem, confirmSend, remember, bind, sync, show, hide, isOpen, blurHide,
+  Object.assign(P, { shortPr, matchCompany, cscore, forClient, find, problem, confirmSend, remember, extraClients, bind, sync, show, hide, isOpen, blurHide,
     onChange: f => P.subs.push(f) });
   window.SmdrProjects = P;
 })();

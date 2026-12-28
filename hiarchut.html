@@ -133,7 +133,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#bc2129;box-sh
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="cloud.js?v=20261221a"></script>
 <script src="contacts.js?v=20261217a"></script>
-<script src="projects.js?v=20261228d"></script>
+<script src="projects.js?v=20261228e"></script>
 <script src="richtext.js?v=20261228a"></script>
 </head>
 <body>
@@ -830,7 +830,7 @@ function combo(id,items,pick,emptyMsg){
   else if(e.key==='Escape'){close()}
  });
 }
-combo('client',()=>Object.keys(DB.clients).map(c=>({l:c,v:c})),x=>{const el=document.getElementById('client');el.value=x.v;el.dispatchEvent(new Event('input'));el.blur();setTimeout(()=>document.getElementById('project').focus(),0)});
+combo('client',()=>{const k=Object.keys(DB.clients);return (window.SmdrProjects?k.concat(SmdrProjects.extraClients(k)):k).map(c=>({l:c,v:c}))},x=>{const el=document.getElementById('client');el.value=x.v;el.dispatchEvent(new Event('input'));el.blur();setTimeout(()=>document.getElementById('project').focus(),0)});
 combo('nc-name',()=>allContacts().filter(c=>!F.contacts.some(x=>x.n===c.n)).map(c=>({l:c.n,s:[c.r,c.p].filter(Boolean).join(' · '),c})),x=>{F.contacts.push({...x.c});document.getElementById('nc-name').value='';renderContacts();refreshQ('contacts');updProg();persist();toast('נוסף: '+x.c.n)},noContactsMsg);
 combo('na-office',()=>DB.archs.map(a=>({l:a.o,s:a.n,a})),x=>{pushArch({...x.a});document.getElementById('na-office').value='';renderContacts();refreshQ('arch');updProg();persist()});
 

@@ -132,7 +132,7 @@ function readProjects_() {
   const sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(PROJ_SHEET_NAME);
   if (!sh || sh.getLastRow() < 2) return [];
   const n = sh.getLastRow() - 1, m = PROJ_MAN_COL - 1;
-  const vals = sh.getRange(2, 1, n, Math.max(sh.getLastColumn(), PROJ_MAN_COL + 3)).getValues();
+  const vals = sh.getRange(2, 1, n, Math.min(sh.getMaxColumns(), Math.max(sh.getLastColumn(), PROJ_MAN_COL + 3))).getValues().map(r => r.concat(Array(10).fill('')));
   const out = [], boardPr = {}, manual = [];
   vals.forEach(r => {
     if (String(r[1]).trim() && (String(r[2]).trim() || String(r[3]).trim())) {
@@ -180,6 +180,7 @@ function addProject_(d) {
     let sh = ss.getSheetByName(PROJ_SHEET_NAME);
     if (!sh) sh = ss.insertSheet(PROJ_SHEET_NAME);
     const m = PROJ_MAN_COL;
+    if (sh.getMaxColumns() < m + 3) sh.insertColumnsAfter(sh.getMaxColumns(), m + 3 - sh.getMaxColumns());
     if (String(sh.getRange(1, m).getValue()).trim() === '')
       sh.getRange(1, m, 1, 4).setValues([['לקוח (ידני)', 'פרויקט (ידני)', 'מספר פרויקט', 'נוסף']]).setFontWeight('bold');
     const last = sh.getLastRow();

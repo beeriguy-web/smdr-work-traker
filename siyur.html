@@ -174,7 +174,7 @@ body.embedded .sticky{top:52px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="cloud.js?v=20261221a"></script>
 <script src="contacts.js?v=20261217a"></script>
-<script src="projects.js?v=20261228d"></script>
+<script src="projects.js?v=20261228e"></script>
 <script src="richtext.js?v=20261228a"></script>
 </head>
 <body>
@@ -881,7 +881,7 @@ function combo(id,items,pick,emptyMsg){
   else if(e.key==='Enter'&&hl>=0){e.preventDefault();pick(cur[hl]);close()}
   else if(e.key==='Escape')close()});
 }
-combo('client',()=>Object.keys(CL).map(c=>({l:c})),x=>{const el=document.getElementById('client');el.value=x.l;F.client=x.l;updEscList();persist();el.blur()});
+combo('client',()=>{const k=Object.keys(CL);return (window.SmdrProjects?k.concat(SmdrProjects.extraClients(k)):k).map(c=>({l:c}))},x=>{const el=document.getElementById('client');el.value=x.l;F.client=x.l;updEscList();persist();el.blur()});
 ['contacts','cc'].forEach(L=>{const id=LISTS[L].pre+'-name';
  combo(id,()=>allContacts().filter(c=>!inAny(c.n)).map(c=>({l:c.n,s:[c.r,c.p].filter(Boolean).join(' · '),c})),x=>{F[L].push({...x.c});document.getElementById(id).value='';renderContacts();persist();toast('נוסף: '+x.c.n)},noContactsMsg)});
 

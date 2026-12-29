@@ -210,9 +210,11 @@ body.embedded .sticky{top:52px}
 .paper .to{font-size:12.5px;color:#444;margin-top:14px;border-top:1px solid #eee;padding-top:8px;line-height:1.6}
 .paper .pp{margin-top:6px}
 /* 29.12 (user): the labels above the form's fields two sizes bigger */
-label.f{font-size:15px}
-.crow.head span,.rcp.head{font-size:14px}
-.lbl2{font-size:15px!important}
+/* second round (user, 29.12 "לא מספיק"): every field label like "סוג התלונה" – bold, dark red, bigger */
+label.f,.f.lbl2{font-size:16px!important;font-weight:700;color:var(--red-d)!important}
+label.f .hint,label.f .pj-warn,label.f span span{font-weight:400}
+.grp{font-size:16px}
+.crow.head span,.rcp.head{font-size:15px;font-weight:700;color:var(--red-d)}
 /* 29.12 (user): all the report's data text a size or two bigger */
 .paper .info{font-size:15.5px;gap:6px 24px;padding:12px 18px}
 .paper h3{font-size:17px}

@@ -98,6 +98,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#bc2129;box-sh
 .paper td.n{width:30px;text-align:center;color:#999}
 .paper td.a{width:38%;color:#b0141d;font-weight:500;white-space:pre-line}
 .paper tr.y td.a{background:#fff3a8}
+.paper td.a .ww{color:#c00000;font-weight:700;white-space:normal}
 .paper td.u{width:84px;text-align:center;font-size:11px;color:#00753a;font-weight:600}
 .paper td.u span{display:inline-block;border:2px solid #00a650;border-radius:6px;padding:2px 6px}
 .paper .legend{display:flex;gap:26px;flex-wrap:wrap;margin:16px 0 0;padding:10px 14px;border:1px solid #efd9d9;border-radius:6px;background:#fffdf5;font-size:15px;font-weight:600;color:#333}
@@ -244,6 +245,7 @@ const S = [ // sections
  ['plans','תכניות'],['sets','סטים, אספקה וגבהים'],['clad','חיפוי, אבן וחלונות'],
  ['mmd','ממ"דים, פירים וחדר מדרגות'],['balc','מרפסות, קורות ועמודים'],['neg','נגטיבים, מגשים וארגזי תריסים'],['site','אתר, פיגום ולוגיסטיקה']];
 const YN=['כן','לא','לפי סימון','לא רלוונטי'];
+const WAIT_WARN='שים לב: לאחר תכנון הפיגום לא נוכל לבצע עדכון, בגלל התכניות ההנדסיות.';
 const Q = {
  contacts:{s:'_',t:'מי אנשי קשר לתכתובות של הפרויקט?',k:'contacts'},
  arch:{s:'_',t:'מי האדריכל\\ית של הפרויקט?',k:'arch'},
@@ -276,7 +278,8 @@ const Q = {
  balcWin:{s:'balc',t:'האם צריך חלונות בתבניות במפגש קירות וקורות מרפסות?',o:['כן','לא']},
  columns:{s:'balc',t:'האם יש עמודים מיוחדים? כמה סטים צריך?',o:['לא','כן - סט 1','כן - 2 סטים']},
  openings:{s:'balc',t:'האם יש פתחים גדולים שמצריכים טפסנות מיוחדת?',o:['לא','כן','בין המרפסות']},
- balcSupport:{s:'balc',t:'מה פתרון תמיכת מרפסות ומה הממשק עם הפיגום?',o:['שולחנות אלומלייט','לא רלוונטי']},
+ balcSupport:{s:'balc',t:'מה פתרון תמיכת מרפסות ומה הממשק עם הפיגום?\nכמה מרווח להשאיר בין הפיגום למרפסת לטובת משטח היציקה של המרפסת?',o:['שולחנות אלומלייט','לא רלוונטי'],waitWarn:WAIT_WARN},
+ balcTables:{s:'balc',t:'ממשק עם שולחנות יציקה של מרפסות\nכמה מרווח להשאיר בין הפיגום למרפסת לטובת משטח היציקה של המרפסת?',waitWarn:WAIT_WARN},
  trays:{s:'neg',t:'האם צריך מגשים ליצירת שקעים בקירות? מה מידת העומק של המגש?',o:['לא','כן','יש מגשים מעל ומתחת לחלונות'],fields:[['depth','עומק המגש','מ"מ']]},
  negWater:{s:'neg',t:'האם רוצים נגטיב למרכזיית מים? (לקבל מידות וכמויות)',o:['לא רוצים','רוצים - לקבל מידות וכמויות מהלקוח'],dims:1},
  negElev:{s:'neg',t:'האם רוצים נגטיבים לדלתות מעלית? (לקבל מידות וכמויות)',o:['לא רוצים','רוצים - לקבל מידות וכמויות מהלקוח'],dims:1},
@@ -286,7 +289,7 @@ const Q = {
 };
 // order per template (as in Guy's masters + agreed additions)
 const ORD = {
- G:['dwg','arch','contacts','upd','sets','startFloor','height','stock','cladding','corner','sill','glyphs','insul','laundry','modular','stairForms','stairBeams','shaft','frames','mmdSame','mmdWall','mmm','specBeams','balcClad','balcForms','balcWin','columns','openings','trays','negWater','negElev','shutters','cranes','access'],
+ G:['dwg','arch','contacts','upd','sets','startFloor','height','stock','cladding','corner','sill','glyphs','insul','laundry','modular','stairForms','stairBeams','shaft','frames','mmdSame','mmdWall','mmm','specBeams','balcClad','balcForms','balcWin','columns','openings','balcTables','trays','negWater','negElev','shutters','cranes','access'],
  D:['contacts','arch','dwg','upd','sets','startFloor','height','cladding','corner','sill','glyphs','laundry','insul','mmdSame','mmdWall','mmm','frames','stairForms','stairBeams','shaft','shaftBeams','modular','specBeams','balcClad','balcForms','balcWin','columns','openings','balcSupport','trays','shutters','negWater','negElev','cranes','access']
 };
 const COMP = {stone:['היקף קומה מלא','כחצי היקף קומה'],inner:['היקף קומה מלא','כ-60% מההיקף כולל גרעין','כ-60% מההיקף לא כולל גרעין']};
@@ -492,6 +495,7 @@ function fillQ(d,id){
  else if(q.k==='height')h+=`<div class="ans" style="margin-top:6px"><textarea rows="${taRows(a.v)}" placeholder="הערה (אופציונלי)" oninput="A('${id}').v=this.value;grow(this);soft('${id}')">${esc(a.v)}</textarea><button type="button" class="blt" tabindex="-1" title="בולט (Alt+Enter = שורה חדשה)" onmousedown="event.preventDefault()" onclick="bulletLine(this.parentNode.querySelector('textarea'))">•</button><button type="button" class="blt bld" tabindex="-1" title="הדגשה – סמן מילים ולחץ (Ctrl+B)" onmousedown="event.preventDefault()" onclick="SmdrRT.toggle(this.parentNode.querySelector('textarea'))">B</button></div>`;
  if(q.dims){const m=a.dm||{};h+=`<div class="mini extra"><span class="l">מידות (ס"מ):</span>`+['h:גובה','w:רוחב','d:עומק'].map(x=>{const[k,l]=x.split(':');return `<input style="width:84px" placeholder="${l}" value="${m[k]||''}" oninput="(A('${id}').dm=A('${id}').dm||{}).${k}=this.value;soft('${id}')">`}).join('')+`</div>`}
  h+=`<div class="qfoot"><button class="tg wait ${a.st==='wait'?'on':''}" onclick="setSt('${id}','wait')">⏳ ממתין לתשובת הלקוח</button><button class="tg na ${a.st==='na'?'on':''}" onclick="setSt('${id}','na')">לא רלוונטי - לא ייכנס לסיכום</button>${q.extra||F.extra.includes(id)?`<button class="tg" onclick="removeExtra('${id}')">הסר סעיף</button>`:''}</div>`;
+ if(q.waitWarn&&a.st==='wait')h+=`<div class="warn">${esc(q.waitWarn)}</div>`; // אזהרה כשממתין לתשובת הלקוח
  d.innerHTML=h;
 }
 function pickOpt(id,btn){
@@ -633,7 +637,7 @@ function rows(){ // build numbered rows for summary
    });
    return;
   }
-  out.push({id,n:++n,q:q.t,a:answerText(id),w:a.st==='wait'});
+  out.push({id,n:++n,q:q.t,a:answerText(id),w:a.st==='wait',ww:a.st==='wait'&&q.waitWarn?q.waitWarn:''});
  });
  return out;
 }
@@ -652,7 +656,7 @@ function renderSummary(){
  ${ed>1?`<div class="ed">מהדורה ${ed} - עדכון ${fmtD(today())}</div>`:''}
  <div class="info"><div><b>לקוח:</b> ${esc(F.client)}</div><div><b>תאריך ישיבה:</b> ${fmtD(F.date)}</div><div><b>פרויקט:</b> ${esc(F.project)}</div><div><b>${jobLabel()}:</b> <span dir="ltr" style="unicode-bidi:isolate">${esc(F.job)}</span></div></div>
  <div class="wrap"><table><thead><tr><th style="text-align:center">#</th><th>נושא</th><th>סיכום</th>${anyUpd?'<th style="text-align:center">עדכון</th>':''}</tr></thead><tbody>`+
- R.map((r,i)=>`<tr class="${r.w?'y':''}"><td class="n">${r.n}</td><td>${esc(r.q).replace(/\n/g,'<br>')}</td><td class="a">${SmdrRT.html(r.a)}</td>${anyUpd?`<td class="u">${upd[i]?'<span>עודכן<br>'+fmtD(today())+'</span>':''}</td>`:''}</tr>`).join('')+`</tbody></table></div>`;
+ R.map((r,i)=>`<tr class="${r.w?'y':''}"><td class="n">${r.n}</td><td>${esc(r.q).replace(/\n/g,'<br>')}</td><td class="a">${SmdrRT.html(r.a)}${r.ww?`<div class="ww">${esc(r.ww)}</div>`:''}</td>${anyUpd?`<td class="u">${upd[i]?'<span>עודכן<br>'+fmtD(today())+'</span>':''}</td>`:''}</tr>`).join('')+`</tbody></table></div>`;
  if(waits.length||anyUpd)h+=`<div class="legend">${waits.length?'<span><b></b>מסומן בצהוב - ממתין לתשובת הלקוח</span>':''}${anyUpd?'<span><b class="g"></b>עודכן במהדורה זו</span>':''}</div>`;
  h+=`<div class="ft"><span>${fmtD(today())}</span><span>היערכות לתכנון פרויקט - ${esc(F.project)}${ed>1?' - מהדורה '+ed:''}</span></div>`;
  document.getElementById('paper').innerHTML=h;
@@ -686,7 +690,7 @@ function mailText(waits,ed,R,upd){
  if(ed>1){const u=R.filter((r,i)=>upd[i]).map(r=>r.n);t+=`בהמשך לפגישתנו ${when}, מצורף סיכום מעודכן (מהדורה ${ed}) של ישיבת ההיערכות לתכנון.${u.length?'\nעודכנו סעיפים: '+u.join(', ')+'.':''}\n`}
  else t+=`בהמשך לפגישתנו ${when}, מצורף סיכום ישיבת ההיערכות לתכנון.\n`;
  if(waits.length){
-  t+=`\nכדי להתקדם בתכנון, נבקש להעביר בהקדם תשובות לסעיפים המסומנים בצהוב:\n`+waits.map(r=>`סעיף ${r.n}${MAIL_SEP}${taskText(r)}‏`).join('\n')+'\n';
+  t+=`\nכדי להתקדם בתכנון, נבקש להעביר בהקדם תשובות לסעיפים המסומנים בצהוב:\n`+waits.map(r=>{const t=taskText(r);return `סעיף ${r.n}${MAIL_SEP}${t}${r.ww?(/[.?!:]$/.test(t)?' ':'. ')+r.ww:''}‏`}).join('\n')+'\n';
   t+=`\nנא להעביר את המידע החסר בהקדם כדי להימנע מעיכובים בפרויקט.\n`;
  }
  t+='\n\n';  // two empty lines, then the Outlook signature

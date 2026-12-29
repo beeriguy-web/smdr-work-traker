@@ -374,7 +374,7 @@ let V=[];     // saved complaints (tracker)
 let CL={};    // client -> contacts
 let VER=0,saveT=null;
 function blank(){return{id:null,date:today(),client:'',project:'',job:'',jobno:'',jobName:'',site:'',rp:{n:'',r:'',m:'',p:''},
- types:[],typeOther:'',wtype:'',urg:'',desc:'',ph:[],cap:[],video:null,rcp:{},status:'open'}}
+ types:[],typeOther:'',wtype:'',urg:'',desc:'',ph:[],cap:[],ar:[],video:null,rcp:{},status:'open'}}
 function persist(){VER++;clearTimeout(saveT);saveT=setTimeout(()=>IDB.set('draft',F),300)}
 const TLBC=('BroadcastChannel' in window)?new BroadcastChannel('tluna_saved'):null;
 function savedList(p){return p.then(r=>{try{TLBC&&TLBC.postMessage(1)}catch(e){}return r})}
@@ -569,7 +569,7 @@ function pickPh(src){const p=$(src);p.value='';p.click()}
 async function onPhotos(e){
  let files=[...e.target.files];if(!files.length)return;
  const room=MAX_PH-F.ph.length;if(files.length>room){toast(`אפשר עד ${MAX_PH} תמונות – נוספו ${room} הראשונות`);files=files.slice(0,room)}
- for(const f of files){try{F.ph.push(await shrink(f));F.cap.push('')}catch(err){toast('⚠ תמונה לא נטענה')}}
+ for(const f of files){try{const d=await shrink(f);F.ph.push(d);F.cap.push('');F.ar=F.ar||[];F.ar[F.ph.length-1]=await arOf(d)}catch(err){toast('⚠ תמונה לא נטענה')}}
  renderPhotos();persist();
 }
 $('picker').onchange=onPhotos;$('camera').onchange=onPhotos;
@@ -579,7 +579,7 @@ function shrink(file,max=1400,q=.72){return new Promise((ok,no)=>{
   c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',q))};
  img.onerror=()=>{URL.revokeObjectURL(url);no()};img.src=url})}
-function rmPh(i){F.ph.splice(i,1);F.cap.splice(i,1);renderPhotos();persist()}
+function rmPh(i){F.ph.splice(i,1);F.cap.splice(i,1);if(F.ar)F.ar.splice(i,1);renderPhotos();persist()}
 function setCap(i,v){while(F.cap.length<F.ph.length)F.cap.push('');F.cap[i]=v;persist()}
 function viewPh(i){const b=$('mdlBox');b.innerHTML=`<img src="${F.ph[i]}" style="width:100%;border-radius:8px"><div style="margin-top:10px"><button class="btn sec" onclick="closeM()">סגור</button></div>`;$('mdl').classList.add('on')}
 
@@ -691,12 +691,13 @@ function renderSummary(){
  </div>
  <h3>סוג התלונה</h3><div>${typesText().map(t=>`<span class="tg">${esc(t)}</span>`).join('')}</div>
  <h3>תיאור התלונה</h3><div class="gen">${SmdrRT.html(F.desc||'')}</div>`;
- if(F.ph.length)h+=`<h3>תמונות (${F.ph.length})</h3><div class="pp">${ppRows(F.ph,F.cap)}</div>`;
+ if(F.ph.length)h+=`<h3>תמונות (${F.ph.length})</h3><div class="pp">${ppRows(F.ph,F.cap,F.ar)}</div>`;
  if(F.video)h+=`<h3>סרטון</h3><div class="vlink">🎬 סרטון אחד (0:${String(Math.round(F.video.dur||0)).padStart(2,'0')})${F.video.url?` – קישור לצפייה: <span dir="ltr" style="color:#1d6fd1;unicode-bidi:isolate">${esc(F.video.url)}</span>`:' – הקישור יתווסף אחרי ההעלאה לדרייב'}</div>`;
  const to=chosen();
  h+=`<div class="to">${to.length?`<b>נשלח אל:</b> ${to.map(p=>esc(p.n)+' ('+esc(p.r)+')').join(', ')}<br>`:''}<b>מילא את הטופס:</b> גיא בארי, מנהל מח' מכירות ופרויקטים – שמדר טכנולוגיות בע"מ</div>`;
  h+=`<div class="ft"><span>${fmtD(today())}</span><span>תלונת לקוח – ${esc(F.project)}</span></div>`;
  p.innerHTML=h;requestAnimationFrame(()=>layAll());
+ if((F.ar||[]).length<F.ph.length||F.ph.some((x,i)=>!F.ar[i]))ensureAR().then(c=>{if(c&&$('v-sum').classList.contains('on'))renderSummary()});
  const M=mailText();window._mail=M;
  $('sumNote').textContent=missing().length?'⚠ חסר: '+missing().join(', '):'';
  $('mailBox').innerHTML=`<b>טיוטת מייל</b><div class="note" dir="ltr" style="text-align:right">אל: ${esc(toList())||'(בחר נמענים)'}</div><div class="note">נושא: ${esc(M.subj)}</div><pre>${esc(M.body)}</pre>`;
@@ -751,20 +752,32 @@ function fitImg(src,w,h,k){return new Promise(ok=>{const im=new Image();im.onloa
  g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
  const r=Math.min(c.width/im.naturalWidth,c.height/im.naturalHeight),dw=im.naturalWidth*r,dh=im.naturalHeight*r;
  g.drawImage(im,(c.width-dw)/2,(c.height-dh)/2,dw,dh);ok(c.toDataURL('image/jpeg',.9))};im.onerror=()=>ok(src);im.src=src})}
-const PP_N=3,PP_GAP=8,PP_CELL=1.25;
-function ppRows(ph,cap){cap=cap||[];let h='';for(let i=0;i<ph.length;i+=PP_N)h+=`<div class="ppr">${ph.slice(i,i+PP_N).map((p,k)=>`<div class="pc"><img src="${p}" onload="layPP(this.closest('.pp'))">${String(cap[i+k]||'').trim()?`<div class="cap">${esc(cap[i+k])}</div>`:''}</div>`).join('')}</div>`;return h}
+/* photos in the report (user's choice 29.12): a complaint photo is the evidence, so bigger than in the site visit –
+   a landscape photo gets a whole row at full width; portrait / square photos go 2 per row in tall cells that they fill.
+   Every photo is whole (no crop), with its caption under it. F.ar[i] = width/height of each photo. */
+const PP_GAP=10,PP_LAND=1.15,PP_PCELL=1.34,PP_LMAXH=0.75;
+function arOf(d){return new Promise(ok=>{const im=new Image();im.onload=()=>ok(im.naturalWidth&&im.naturalHeight?im.naturalWidth/im.naturalHeight:0.75);im.onerror=()=>ok(0.75);im.src=d})}
+async function ensureAR(){F.ar=F.ar||[];let ch=false;for(let i=0;i<F.ph.length;i++)if(!F.ar[i]){F.ar[i]=await arOf(F.ph[i]);ch=true}F.ar.length=F.ph.length;if(ch)persist();return ch}
+function ppRows(ph,cap,ar){cap=cap||[];ar=ar||[];
+ const cell=i=>`<div class="pc"><img src="${ph[i]}" onload="if(window.layPP)layPP(this.closest('.pp'))">${String(cap[i]||'').trim()?`<div class="cap">${esc(cap[i])}</div>`:''}</div>`;
+ let h='',pend=[];const flush=()=>{if(pend.length)h+=`<div class="ppr" data-k="P">${pend.map(cell).join('')}</div>`;pend=[]};
+ ph.forEach((p,i)=>{if((ar[i]||0.75)>PP_LAND){flush();h+=`<div class="ppr" data-k="L">${cell(i)}</div>`}else{pend.push(i);if(pend.length===2)flush()}});
+ flush();return h}
 function layPP(pp){if(!pp)return;const W=pp.clientWidth;if(!W)return;
- const cw=Math.floor((W-PP_GAP*(PP_N-1))/PP_N),ch=Math.floor(cw*PP_CELL);
- pp.querySelectorAll('.ppr').forEach(row=>{const hasCap=!!row.querySelector('.cap');row.style.gridTemplateColumns=`repeat(${PP_N},${cw}px)`;row.style.gridAutoRows=(ch+(hasCap?22:0))+'px';
-  row.querySelectorAll('img').forEach(im=>{const a=im.naturalWidth&&im.naturalHeight?im.naturalWidth/im.naturalHeight:3/4;
-   let w=cw,h=cw/a;if(h>ch){h=ch;w=ch*a}im.style.width=Math.floor(w)+'px';im.style.height=Math.floor(h)+'px'})})}
+ pp.querySelectorAll('.ppr').forEach(row=>{const land=row.dataset.k==='L',hasCap=!!row.querySelector('.cap');
+  const cw=land?W:Math.floor((W-PP_GAP)/2),ch=land?Math.floor(W*PP_LMAXH):Math.floor(cw*PP_PCELL);
+  row.style.gridTemplateColumns=land?`${cw}px`:`repeat(2,${cw}px)`;row.style.gap=PP_GAP+'px';
+  let rowH=0;
+  row.querySelectorAll('img').forEach(im=>{const a=im.naturalWidth&&im.naturalHeight?im.naturalWidth/im.naturalHeight:(land?4/3:3/4);
+   let w=cw,h=cw/a;if(h>ch){h=ch;w=ch*a}im.style.width=Math.floor(w)+'px';im.style.height=Math.floor(h)+'px';rowH=Math.max(rowH,h)});
+  row.style.gridAutoRows=Math.ceil((land?rowH:ch)+(hasCap?22:0))+'px'})}
 function layAll(root){(root||document).querySelectorAll('.paper .pp').forEach(layPP)}
 window.addEventListener('resize',()=>{clearTimeout(window._layT);window._layT=setTimeout(()=>layAll(),150)});
 async function buildPdf(){
  if(!$('v-sum').classList.contains('on')){ // html2canvas can't draw a hidden page – open the report view first
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-sum'));
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v==='sum'))}
- renderSummary();
+ await ensureAR();renderSummary();
  const el=$('paper');
  const oldW=el.style.width,oldMW=el.style.maxWidth;el.style.width='800px';el.style.maxWidth='800px';
  const scale=window.innerWidth<700?2:2.5;

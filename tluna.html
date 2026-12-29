@@ -724,7 +724,7 @@ function mailText(){ // short body (user, 29.12): the details are in the attache
  t+=`לקוח: ${F.client}\nפרויקט: ${F.project}${prFull()?' ('+prFull()+')':''}\n`;
  if(F.jobno)t+=`מספר עבודה: ${jobFull()}${F.jobName?' – '+F.jobName:''}\n`;
  if(F.video&&F.video.url)t+=`\nסרטון: ${F.video.url}\n`;   // user, 29.12: link line only when a video was added
- t+=`\nהפירוט והתמונות ב-PDF המצורף.\n\n`;
+ t+=`\nפרטי התלונה בטופס המצורף.\n\n`;
  return{subj,body:t};
 }
 function toList(){return chosen().map(p=>p.m).join(', ')}

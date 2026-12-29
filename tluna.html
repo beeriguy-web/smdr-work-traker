@@ -209,6 +209,10 @@ body.embedded .sticky{top:52px}
 .paper .vlink{border:1px dashed #c9cdd2;border-radius:8px;padding:8px 12px;font-size:13.5px;overflow-wrap:anywhere}
 .paper .to{font-size:12.5px;color:#444;margin-top:14px;border-top:1px solid #eee;padding-top:8px;line-height:1.6}
 .paper .pp{margin-top:6px}
+/* 29.12 (user): the labels above the form's fields two sizes bigger */
+label.f{font-size:15px}
+.crow.head span,.rcp.head{font-size:14px}
+.lbl2{font-size:15px!important}
 /* 29.12 (user): all the report's data text a size or two bigger */
 .paper .info{font-size:15.5px;gap:6px 24px;padding:12px 18px}
 .paper h3{font-size:17px}
@@ -247,10 +251,10 @@ body.embedded .sticky{top:52px}
         <label class="f"><span class="req">לקוח</span><span class="combo"><input id="client" placeholder="בחר או כתוב" autocomplete="off"><button type="button" class="arr" tabindex="-1">▼</button><span class="combo-list"></span></span></label>
         <label class="f"><span class="req">פרויקט</span><input id="project" placeholder="בחר מהרשימה"></label>
         <label class="f"><span class="req">מספר פרויקט</span><span class="pr"><b>PR</b><input id="job" inputmode="numeric" dir="ltr" placeholder="26-99" maxlength="5"></span><span class="pj-warn" id="job-warn"></span></label>
-        <label class="f" style="grid-column:span 2"><span>מספר עבודה <span style="font-size:11.5px">(המספר הפנימי במפעל)</span></span><span class="combo" id="jobnoBox"><span class="pr wa"><b>PR</b><input id="jobno" dir="ltr" placeholder="26-99/30" autocomplete="off"><button type="button" class="arr2" tabindex="-1">▼</button></span><span class="combo-list jl"></span></span><span class="hint" id="jobnoHint"></span></label>
+        <label class="f" style="grid-column:span 2"><span>מספר עבודה <span style="font-size:13px">(המספר הפנימי במפעל)</span></span><span class="combo" id="jobnoBox"><span class="pr wa"><b>PR</b><input id="jobno" dir="ltr" placeholder="26-99/30" autocomplete="off"><button type="button" class="arr2" tabindex="-1">▼</button></span><span class="combo-list jl"></span></span><span class="hint" id="jobnoHint"></span></label>
         <label class="f">מיקום האתר<input id="site" placeholder="עיר"></label>
       </div>
-      <div class="f" style="margin-top:14px;font-size:13px;color:var(--mut)">המדווח מטעם הלקוח (תפקיד, מייל וטלפון נמשכים מאנשי הקשר של הלקוח)</div>
+      <div class="f lbl2" style="margin-top:14px;color:var(--mut)">המדווח מטעם הלקוח (תפקיד, מייל וטלפון נמשכים מאנשי הקשר של הלקוח)</div>
       <div class="crow head"><span>שם המדווח</span><span>תפקיד</span><span>מייל</span><span>טלפון</span><span></span></div>
       <div class="crow">
         <span class="combo"><input id="rp-name" placeholder="שם המדווח" autocomplete="off"><button type="button" class="arr" tabindex="-1">▼</button><span class="combo-list"></span></span>
@@ -270,7 +274,7 @@ body.embedded .sticky{top:52px}
       <input id="typeOther" placeholder="פרט את סוג התלונה (אחר)" style="max-width:460px;margin-top:6px;display:none">
       <div class="grid" style="grid-template-columns:1fr 1.7fr;margin-top:14px">
         <label class="f">סוג העבודה<select id="wtype"></select><span class="hint" id="wtypeHint"></span></label>
-        <div class="f" style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)"><span class="req">דחיפות הטיפול</span><span class="st urg" id="urg"><button type="button" class="lo" data-u="low">נמוכה</button><button type="button" class="mid" data-u="mid">בינונית</button><button type="button" class="hi" data-u="high">גבוהה</button></span></div>
+        <div class="f lbl2" style="display:flex;flex-direction:column;gap:4px;color:var(--mut)"><span class="req">דחיפות הטיפול</span><span class="st urg" id="urg"><button type="button" class="lo" data-u="low">נמוכה</button><button type="button" class="mid" data-u="mid">בינונית</button><button type="button" class="hi" data-u="high">גבוהה</button></span></div>
       </div>
       <div class="grp" style="margin-top:16px"><span class="req">תיאור התלונה</span></div>
       <div class="list-tools"><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="SmdrRT.toggle(document.getElementById('desc'))" title="הדגשה – סמן מילים ולחץ (Ctrl+B)"><b>B</b></button><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="listToggle('desc','num')" title="רשימה ממוספרת">1.</button><button type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="listToggle('desc','blt')" title="בולטים">•</button><span>Enter = שורה חדשה (בשורה של רשימה ממשיך אותה) · Enter בשורה ריקה מסיים</span></div>

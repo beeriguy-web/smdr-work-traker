@@ -734,9 +734,27 @@ function tallImg(im){layPP(im.closest('.pp'))} // kept for old markup; the layou
 /* photos in the report: fixed grid, 3 equal cells per row; each photo whole and centered in its cell, caption under it */
 const PP_N=3,PP_GAP=8,PP_CELL=1.25; // cell height = 1.25 × cell width
 function ppRows(ph,cap){cap=cap||[];let h='';for(let i=0;i<ph.length;i+=PP_N)h+=`<div class="ppr">${ph.slice(i,i+PP_N).map((p,k)=>`<div class="pc"><img src="${p}" onload="layPP(this.closest('.pp'))">${String(cap[i+k]||'').trim()?`<div class="cap">${esc(cap[i+k])}</div>`:''}</div>`).join('')}</div>`;return h}
+/* 29.12.2026 (user's request): a landscape photo gets a whole row at full width (it looked too small in a 3-per-row cell);
+   portrait / square photos stay 3 per row as before. The rows are regrouped once the photos are loaded (their shape is
+   only known then); the cells (and their captions) keep their order. */
+const PP_LAND=1.15,PP_LMAXH=0.75;
+function ppIsLand(c){const im=c.querySelector('img');return !!(im&&im.naturalWidth&&im.naturalHeight&&im.naturalWidth/im.naturalHeight>PP_LAND)}
+function ppRegroup(pp){
+ const cells=[...pp.querySelectorAll('.pc')];const groups=[];let pend=[];
+ cells.forEach(c=>{if(ppIsLand(c)){if(pend.length){groups.push(pend);pend=[]}groups.push([c])}else{pend.push(c);if(pend.length===PP_N){groups.push(pend);pend=[]}}});
+ if(pend.length)groups.push(pend);
+ const sig=groups.map(g=>g.length===1&&ppIsLand(g[0])?'L':String(g.length)).join(',');
+ if(pp.dataset.sig===sig)return;
+ pp.innerHTML='';groups.forEach(g=>{const r=document.createElement('div');r.className='ppr';if(g.length===1&&ppIsLand(g[0]))r.dataset.k='L';g.forEach(c=>r.appendChild(c));pp.appendChild(r)});
+ pp.dataset.sig=sig;
+}
 function layPP(pp){if(!pp)return;const W=pp.clientWidth;if(!W)return;
+ ppRegroup(pp);
  const cw=Math.floor((W-PP_GAP*(PP_N-1))/PP_N),ch=Math.floor(cw*PP_CELL);
- pp.querySelectorAll('.ppr').forEach(row=>{const hasCap=!!row.querySelector('.cap');row.style.gridTemplateColumns=`repeat(${PP_N},${cw}px)`;row.style.gridAutoRows=(ch+(hasCap?22:0))+'px';
+ pp.querySelectorAll('.ppr').forEach(row=>{const hasCap=!!row.querySelector('.cap'),land=row.dataset.k==='L';
+  if(land){const im=row.querySelector('img'),a=im.naturalWidth/im.naturalHeight;let w=W,h=W/a;if(h>W*PP_LMAXH){h=W*PP_LMAXH;w=h*a}
+   row.style.gridTemplateColumns=`${W}px`;row.style.gridAutoRows=(Math.ceil(h)+(hasCap?22:0))+'px';im.style.width=Math.floor(w)+'px';im.style.height=Math.floor(h)+'px';return}
+  row.style.gridTemplateColumns=`repeat(${PP_N},${cw}px)`;row.style.gridAutoRows=(ch+(hasCap?22:0))+'px';
   row.querySelectorAll('img').forEach(im=>{const a=im.naturalWidth&&im.naturalHeight?im.naturalWidth/im.naturalHeight:3/4;
    let w=cw,h=cw/a;if(h>ch){h=ch;w=ch*a}im.style.width=Math.floor(w)+'px';im.style.height=Math.floor(h)+'px'})})}
 function layAll(root){(root||document).querySelectorAll('.paper .pp').forEach(layPP)}

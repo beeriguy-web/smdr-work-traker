@@ -703,19 +703,11 @@ function renderSummary(){
  $('sumNote').textContent=missing().length?'⚠ חסר: '+missing().join(', '):'';
  $('mailBox').innerHTML=`<b>טיוטת מייל</b><div class="note" dir="ltr" style="text-align:right">אל: ${esc(toList())||'(בחר נמענים)'}</div><div class="note">נושא: ${esc(M.subj)}</div><pre>${esc(M.body)}</pre>`;
 }
-function mailText(){
+function mailText(){ // short body (user, 29.12): the details are in the attached PDF
  const subj=['תלונת לקוח',F.client,F.project,jobFull()||prFull()].filter(x=>x&&String(x).trim()).join(' – ');
- const rp=F.rp||{};const u=URG[F.urg];
  let t=`שלום,\n\nמצורפת תלונת לקוח מתאריך ${fmtD(F.date)}.\n\n`;
  t+=`לקוח: ${F.client}\nפרויקט: ${F.project}${prFull()?' ('+prFull()+')':''}\n`;
  if(F.jobno)t+=`מספר עבודה: ${jobFull()}${F.jobName?' – '+F.jobName:''}\n`;
- if(F.site)t+=`מיקום האתר: ${F.site}\n`;
- t+=`סוג התלונה: ${typesText().join(', ')}\n`;
- if(F.wtype)t+=`סוג העבודה: ${F.wtype}\n`;
- if(u)t+=`דחיפות: ${u.t}\n`;
- if(rp.n)t+=`המדווח: ${[rp.n,rp.r,rp.p].filter(Boolean).join(', ')}\n`;
- t+=`\nתיאור התלונה:\n${SmdrRT.strip(F.desc||'').trim()}\n`;
- if(F.video&&F.video.url)t+=`\nסרטון: ${F.video.url}\n`;
  t+=`\nהפירוט והתמונות ב-PDF המצורף.\n\n`;
  return{subj,body:t};
 }
